@@ -3,28 +3,27 @@ import { projectId } from "/utils/supabase/info";
 
 /**
  * STRIPE SUBSCRIPTION PAYMENT LINKS CONFIGURATION
- * Set live URLs via Vercel/Netlify env vars (VITE_STRIPE_*_URL).
- * Fallback links below are Stripe Sandbox test links until live links are configured.
+ * Only active when LIVE Stripe Payment Links (non-test) are configured via Vercel env vars.
+ * When unset, all currencies (NGN, USD, GBP) route seamlessly to Paystack Live (accepting international Visa, Mastercard & Apple Pay).
  */
 export const STRIPE_PAYMENT_LINKS = {
   pro: {
-    monthly: (import.meta as any).env?.VITE_STRIPE_PRO_MONTHLY_URL || "https://buy.stripe.com/test_5kQ00j2dS2Micym4HI0Fi00",
-    annual: (import.meta as any).env?.VITE_STRIPE_PRO_ANNUAL_URL || "https://buy.stripe.com/test_7sYeVddWA2Mi9ma4HI0Fi01",
+    monthly: (import.meta as any).env?.VITE_STRIPE_PRO_MONTHLY_URL || "",
+    annual: (import.meta as any).env?.VITE_STRIPE_PRO_ANNUAL_URL || "",
   },
   family: {
-    monthly: (import.meta as any).env?.VITE_STRIPE_FAMILY_MONTHLY_URL || "https://buy.stripe.com/test_28EfZh7ycdqW55U4HI0Fi02",
-    annual: (import.meta as any).env?.VITE_STRIPE_FAMILY_ANNUAL_URL || "https://buy.stripe.com/test_3cI28rg4Ifz469Y5LM0Fi03",
+    monthly: (import.meta as any).env?.VITE_STRIPE_FAMILY_MONTHLY_URL || "",
+    annual: (import.meta as any).env?.VITE_STRIPE_FAMILY_ANNUAL_URL || "",
   },
   enterprise: {
-    monthly: (import.meta as any).env?.VITE_STRIPE_ENTERPRISE_MONTHLY_URL || "https://buy.stripe.com/test_aFa9ATcSwgD81TI7TU0Fi04",
-    annual: (import.meta as any).env?.VITE_STRIPE_ENTERPRISE_ANNUAL_URL || "https://buy.stripe.com/test_14AeVdcSw1IegOC3DE0Fi05",
+    monthly: (import.meta as any).env?.VITE_STRIPE_ENTERPRISE_MONTHLY_URL || "",
+    annual: (import.meta as any).env?.VITE_STRIPE_ENTERPRISE_ANNUAL_URL || "",
   },
 };
 
 export function isPaymentSandboxMode(): boolean {
   const paystackKey = (import.meta as any).env?.VITE_PAYSTACK_PUBLIC_KEY || "";
-  const stripePro = STRIPE_PAYMENT_LINKS.pro.monthly;
-  return stripePro.includes("/test_") || !paystackKey.startsWith("pk_live_");
+  return !paystackKey.startsWith("pk_live_");
 }
 
 function isPaidTier(plan?: string | null): plan is Exclude<PlanTier, "free"> {
@@ -386,15 +385,21 @@ export async function processPayment({
   const paystackKey =
     (import.meta as any).env?.VITE_PAYSTACK_PUBLIC_KEY ||
     "pk_test_ee87c46323a030f22ed20933cb3de9a077978f64";
+  const paystackUsdEnabled =
+    String((import.meta as any).env?.VITE_PAYSTACK_USD_ENABLED || "").toLowerCase() === "true";
 
   // =========================================================================
-  // 1. STRIPE SUBSCRIPTION CHECKOUT (USD, GBP, EUR, CAD)
+  // 1. LIVE STRIPE SUBSCRIPTION CHECKOUT (Optional — only when LIVE Stripe URLs are configured)
   // =========================================================================
   if (currency === "USD" || currency === "GBP") {
     const planLinks = STRIPE_PAYMENT_LINKS[plan as "pro" | "family" | "enterprise"];
     const targetStripeUrl = planLinks ? planLinks[cycle] : null;
 
-    if (targetStripeUrl && !targetStripeUrl.includes("placeholder")) {
+    if (
+      targetStripeUrl &&
+      !targetStripeUrl.includes("placeholder") &&
+      !targetStripeUrl.includes("/test_")
+    ) {
       const checkoutUrl = new URL(targetStripeUrl);
       if (userEmail && !userEmail.endsWith("@mealoptimizer.app")) {
         checkoutUrl.searchParams.set("prefilled_email", userEmail);
@@ -406,53 +411,76 @@ export async function processPayment({
   }
 
   // =========================================================================
-  // 2. PAYSTACK INLINE POPUP (NGN & WEST AFRICAN CURRENCIES)
+  // 2. PAYSTACK LIVE GLOBAL CHECKOUT (NGN Local + International Visa/Mastercard/Apple Pay)
   // =========================================================================
-  if (currency === "NGN") {
-    const isScriptLoaded = await loadPaystackScript();
+  const isScriptLoaded = await loadPaystackScript();
 
-    if (isScriptLoaded && (window as any).PaystackPop && paystackKey && !paystackKey.includes("placeholder")) {
-      const handler = (window as any).PaystackPop.setup({
-        key: paystackKey,
-        email: userEmail || "member@mealoptimiza.com",
-        amount: Math.round(price * 100), // amount in kobo
-        currency: "NGN",
-        metadata: {
-          user_id: userId,
-          plan_id: plan,
-          cycle,
-          custom_fields: [
-            { display_name: "User ID", variable_name: "user_id", value: userId },
-            { display_name: "Plan Tier", variable_name: "plan_id", value: plan },
-            { display_name: "Billing Cycle", variable_name: "cycle", value: cycle },
-          ],
-        },
-        callback: (response: { reference: string }) => {
-          // Verify transaction server-to-server before granting PRO entitlement
-          verifyPaystackTransaction(response.reference, plan, cycle)
-            .then((verified) => {
-              if (verified.isPro) {
-                onSuccess();
-              } else {
-                onError?.(new Error("Payment received — activating your subscription shortly."));
-              }
-            })
-            .catch((err) => {
-              onError?.(
-                err instanceof Error
-                  ? err
-                  : new Error("Payment captured; awaiting server verification. Tap Restore in a moment.")
-              );
-            });
-        },
-        onClose: () => {
-          onCancel?.();
-        },
-      });
+  if (isScriptLoaded && (window as any).PaystackPop && paystackKey && !paystackKey.includes("placeholder")) {
+    // Determine Paystack settlement currency & minor-unit amount:
+    // - Local NGN users pay exact NGN tier price.
+    // - USD/GBP diaspora users pay in USD directly if enabled on Paystack, otherwise settled in NGN
+    //   equivalent so international Visa/Mastercard/Apple Pay works globally out-of-the-box.
+    let paystackCurrency: "NGN" | "USD" = "NGN";
+    let settlementAmountMajor = price;
 
-      handler.openIframe();
-      return;
+    if (currency === "USD" && paystackUsdEnabled) {
+      paystackCurrency = "USD";
+      settlementAmountMajor = price;
+    } else if (currency === "USD") {
+      paystackCurrency = "NGN";
+      settlementAmountMajor = Math.round((price * 1550) / 100) * 100;
+    } else if (currency === "GBP") {
+      paystackCurrency = "NGN";
+      settlementAmountMajor = Math.round((price * 1980) / 100) * 100;
     }
+
+    const handler = (window as any).PaystackPop.setup({
+      key: paystackKey,
+      email: userEmail || "member@mealoptimiza.com",
+      amount: Math.round(settlementAmountMajor * 100), // kobo or cents
+      currency: paystackCurrency,
+      channels:
+        currency === "NGN"
+          ? ["card", "bank", "ussd", "bank_transfer", "apple_pay"]
+          : ["card", "apple_pay", "bank_transfer"],
+      metadata: {
+        user_id: userId,
+        plan_id: plan,
+        cycle,
+        display_currency: currency,
+        display_amount: price,
+        custom_fields: [
+          { display_name: "User ID", variable_name: "user_id", value: userId },
+          { display_name: "Plan Tier", variable_name: "plan_id", value: plan },
+          { display_name: "Billing Cycle", variable_name: "cycle", value: cycle },
+          { display_name: "Displayed Price", variable_name: "display_price", value: `${currency} ${price}` },
+        ],
+      },
+      callback: (response: { reference: string }) => {
+        // Verify transaction server-to-server before granting PRO entitlement
+        verifyPaystackTransaction(response.reference, plan, cycle)
+          .then((verified) => {
+            if (verified.isPro) {
+              onSuccess();
+            } else {
+              onError?.(new Error("Payment received — activating your subscription shortly."));
+            }
+          })
+          .catch((err) => {
+            onError?.(
+              err instanceof Error
+                ? err
+                : new Error("Payment captured; awaiting server verification. Tap Restore in a moment.")
+            );
+          });
+      },
+      onClose: () => {
+        onCancel?.();
+      },
+    });
+
+    handler.openIframe();
+    return;
   }
 
   const gatewayErrMsg = "Payment gateway is currently awaiting live provider activation. Please try again shortly.";
