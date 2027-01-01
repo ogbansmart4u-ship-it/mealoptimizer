@@ -56,6 +56,7 @@ import SmartVideoConcierge from "../components/SmartVideoConcierge";
 import MedicalDisclaimerModal from "../components/MedicalDisclaimerModal";
 import FixMyPlateModal from "../components/FixMyPlateModal";
 import FamilyHealthCircleModal from "../components/FamilyHealthCircleModal";
+import ParentModeHome from "../components/ParentModeHome";
 
 const GlycemicSimulatorModal = React.lazy(() =>
   import("../components/GlycemicSimulatorModal").then((m) => ({ default: m.GlycemicSimulatorModal }))
@@ -119,7 +120,7 @@ export default function Home() {
     !user ||
     profile?.id === "guest-user" ||
     (typeof window !== "undefined" && localStorage.getItem("mealoptimiza_guest_mode") === "true");
-  const { mode } = useAppMode();
+  const { mode, parentMode, toggleParentMode } = useAppMode();
   const { t } = useLanguage();
   const mascot = useMascot();
 
@@ -739,11 +740,53 @@ export default function Home() {
                   <Bell className="h-3 w-3 text-stone-500 shrink-0" />
                   <span>Alerts</span>
                 </button>
+
+                {/* 1-Tap Elder / Parent Mode Toggle */}
+                <button
+                  type="button"
+                  onClick={() => {
+                    triggerHaptic("medium");
+                    toggleParentMode();
+                    toast.success(
+                      !parentMode
+                        ? "Parent Mode Enabled — Large Text & Simple 1-Tap Care 🥑"
+                        : "Switched back to Standard View"
+                    );
+                  }}
+                  className={`inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-0.5 rounded-full border shadow-2xs cursor-pointer active:scale-95 transition-all ${
+                    parentMode
+                      ? "bg-[#164E3D] text-white border-[#164E3D]"
+                      : "bg-emerald-50 hover:bg-emerald-100 text-[#164E3D] dark:bg-emerald-950/50 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800/60"
+                  }`}
+                  title="Switch to large-text, voice-first Parent Mode"
+                >
+                  <span>👵🏾 Parent Mode</span>
+                </button>
               </div>
             </div>
           </div>
         </div>
       </div>
+
+      {parentMode ? (
+        <ParentModeHome
+          userName={userName || "Friend"}
+          greeting={getTimeBasedGreeting()}
+          healthScore={dailyRings.healthScore}
+          waterGlasses={waterGlasses}
+          waterGoal={waterGoal || 8}
+          mealsLoggedCount={todayLogs.length}
+          onOpenSarah={() => setShowConciergeModal(true)}
+          onOpenScanner={() => {
+            soundEffects.playCameraShutter();
+            setShowLocalFoodScanner(true);
+          }}
+          onAddWater={handleWaterIncrease}
+          onUndoWater={handleWaterDecrease}
+          onExitParentMode={() => toggleParentMode()}
+        />
+      ) : (
+      <>
 
       {/* Questionnaire Quick Launch Prompt (Shown if onboarding incomplete) */}
       {typeof window !== "undefined" &&
@@ -1570,6 +1613,8 @@ export default function Home() {
           </motion.div>
         )}
       </div>
+      </>
+      )}
 
       <BottomNav />
 
@@ -1587,7 +1632,7 @@ export default function Home() {
         isOpen={showSpotlightTour}
         onClose={() => {
           setShowSpotlightTour(false);
-          // Sequence Step 3: When tour concludes or is closed, if health questionnaire is not done, offer health wizard
+          if (isGuest) return;
           const isDone =
             localStorage.getItem("mealoptimiza_questionnaire_completed") === "true" ||
             localStorage.getItem("onboardingComplete") === "true";

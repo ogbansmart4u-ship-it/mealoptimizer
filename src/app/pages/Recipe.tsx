@@ -2428,7 +2428,8 @@ export default function Recipe() {
               >
                 <div className="flex items-center gap-2 min-w-0">
                   <span className="text-base">🛒</span>
-                  <span className="truncate">Grocery &amp; Stores ({locationPartners.length})</span>
+                  <span className="sm:hidden truncate">Grocery ({locationPartners.length})</span>
+                  <span className="hidden sm:inline truncate">Grocery &amp; Stores ({locationPartners.length})</span>
                 </div>
                 <ChevronRight size={14} className="text-[#164E3D] dark:text-emerald-400" />
               </button>

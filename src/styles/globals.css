@@ -258,6 +258,11 @@ html, body, #root { max-width: 100%; overflow-x: hidden; }
   height: 0 !important;
 }
 
+/* Elder / Parent Mode: comfortably scaled typography & generous tap targets */
+html.parent-mode {
+  font-size: 18px;
+}
+
 /* Global button micro-interaction — applies sitewide */
 button:not([disabled]),
 [role="button"]:not([disabled]) {

@@ -1115,7 +1115,7 @@ export default function SmartVideoConcierge({
             onClick={handleClose}
             className="w-full py-2.5 rounded-2xl border border-slate-200 dark:border-white/10 bg-slate-100 dark:bg-white/5 hover:bg-slate-200 dark:hover:bg-white/10 text-xs font-bold text-slate-700 dark:text-slate-200 cursor-pointer transition-colors"
           >
-            Close Sarah Assistant
+            Done · Return to App
           </button>
         </div>
       </DialogContent>

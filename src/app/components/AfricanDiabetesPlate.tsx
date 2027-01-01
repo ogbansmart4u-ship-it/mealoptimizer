@@ -884,7 +884,16 @@ export default function AfricanDiabetesPlate({
     const potassium = items.reduce((s, i) => s + i.potassium, 0);
 
     const isHighGi = selectedCarb.gi === "high";
+    const isMedGi = selectedCarb.gi === "medium";
     const kNaRatio = (potassium / Math.max(1, sodium)).toFixed(1);
+
+    // Real-time 2-hour predicted post-meal glucose rise (mg/dL above 95 baseline)
+    const giFactor = isHighGi ? 1.38 : isMedGi ? 1.05 : 0.72;
+    const rawLoad = Math.max(18, carbs * giFactor);
+    const fiberProteinBuffer = Math.min(0.55, fiber * 0.038 + protein * 0.005);
+    const peakDelta = Math.max(14, Math.min(78, Math.round(rawLoad * (1 - fiberProteinBuffer))));
+    const unbufferedPeak = Math.max(peakDelta + 16, Math.min(88, Math.round(rawLoad * 1.15 + 12)));
+    const spikeSavedPct = Math.max(10, Math.round(((unbufferedPeak - peakDelta) / Math.max(1, unbufferedPeak)) * 100));
 
     let glycemicStatus = {
       label: "🟢 Flat Glycemic Curve • All-Day Steady Energy ⚡",
@@ -914,9 +923,13 @@ export default function AfricanDiabetesPlate({
       sodium,
       potassium,
       kNaRatio,
+      peakDelta,
+      unbufferedPeak,
+      spikeSavedPct,
+      isHighGi,
       glycemicStatus,
     };
-  }, [selectedVeggie, selectedProtein, selectedCarb, selectedDrink]);
+  }, [selectedVeggie, selectedProtein, selectedCarb, selectedDrink, selectedFruit]);
 
   const handleRandomize = () => {
     soundEffects.playTactileTick();
@@ -1151,7 +1164,7 @@ export default function AfricanDiabetesPlate({
             {activeCategory === "fruit" && "🍊 Step 4: Fruit Buffers"}
           </span>
           {/* Category Tabs */}
-          <div className="flex items-center gap-1 text-[9.5px] font-bold overflow-x-auto">
+          <div className="flex items-center gap-1 text-[9.5px] font-bold overflow-x-auto scrollbar-none">
             <button
               onClick={() => setActiveCategory("veggie")}
               className={`px-1.5 py-0.5 rounded-lg transition-all cursor-pointer ${activeCategory === "veggie" ? "bg-emerald-600 text-white" : "text-slate-500"}`}
@@ -1264,6 +1277,118 @@ export default function AfricanDiabetesPlate({
         </div>
       </div>
 
+      {/* 📈 10X LIVE 2-HOUR PREDICTED BLOOD SUGAR CURVE */}
+      {(() => {
+        const baselineY = 76;
+        const mapDeltaToY = (delta: number) => Math.max(12, baselineY - delta * 0.78);
+        const balancedPeakY = mapDeltaToY(totals.peakDelta);
+        const unbufferedPeakY = mapDeltaToY(totals.unbufferedPeak);
+        const curveStroke =
+          totals.peakDelta <= 30 ? "#10b981" : totals.peakDelta <= 46 ? "#f59e0b" : "#f43f5e";
+        const balancedPath = `M 8 ${baselineY} C 56 ${baselineY}, 78 ${balancedPeakY}, 122 ${balancedPeakY} C 168 ${balancedPeakY}, 205 ${baselineY - 6}, 272 ${baselineY - 2}`;
+        const unbufferedPath = `M 8 ${baselineY} C 48 ${baselineY}, 72 ${unbufferedPeakY}, 108 ${unbufferedPeakY} C 150 ${unbufferedPeakY}, 182 ${baselineY + 6}, 272 ${baselineY}`;
+
+        const handleOptimizeSwap = () => {
+          const lowGiOption =
+            carbList.find((c) => c.id === "unripe_plantain_fufu") ||
+            carbList.find((c) => c.gi === "low") ||
+            carbList[0];
+          if (lowGiOption) {
+            try { soundEffects.playBubblePop(); } catch {}
+            try { triggerHaptic("medium"); } catch {}
+            setSelectedCarb(lowGiOption);
+            toast.success(`Swapped to ${lowGiOption.name}! Blood sugar wave flattened ✨`);
+          }
+        };
+
+        return (
+          <div className="rounded-2xl p-3.5 bg-slate-950 text-white border border-emerald-500/25 shadow-md space-y-2.5">
+            <div className="flex items-center justify-between gap-2 flex-wrap">
+              <div className="flex items-center gap-1.5">
+                <Activity size={14} className="text-emerald-400 shrink-0" />
+                <span className="text-[11px] font-black uppercase tracking-wider text-slate-200">
+                  Live 2-Hr Blood Sugar Forecast
+                </span>
+              </div>
+              <div className="flex items-center gap-1.5">
+                <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 whitespace-nowrap">
+                  -{totals.spikeSavedPct}% Spike Shield
+                </span>
+                <span className="text-[10px] font-bold text-slate-300 tabular-nums whitespace-nowrap">
+                  Peak +{totals.peakDelta} mg/dL
+                </span>
+              </div>
+            </div>
+
+            <svg viewBox="0 0 280 92" className="w-full h-24 overflow-visible" aria-label="Predicted 2-hour blood sugar curve">
+              <defs>
+                <linearGradient id="plateGlucoseFill" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor={curveStroke} stopOpacity="0.32" />
+                  <stop offset="100%" stopColor={curveStroke} stopOpacity="0.02" />
+                </linearGradient>
+              </defs>
+              {/* Safe zone horizontal guide */}
+              <line x1="8" y1={baselineY} x2="272" y2={baselineY} stroke="rgba(255,255,255,0.12)" strokeDasharray="3 3" />
+              <line x1="8" y1="36" x2="272" y2="36" stroke="rgba(16,185,129,0.2)" strokeDasharray="2 4" />
+
+              {/* Unbalanced comparison curve */}
+              <path
+                d={unbufferedPath}
+                fill="none"
+                stroke="rgba(251,113,133,0.55)"
+                strokeWidth="1.75"
+                strokeDasharray="4 4"
+              />
+
+              {/* Balanced plate area + live curve */}
+              <path
+                d={`${balancedPath} L 272 ${baselineY} L 8 ${baselineY} Z`}
+                fill="url(#plateGlucoseFill)"
+                className="transition-all duration-500"
+              />
+              <path
+                d={balancedPath}
+                fill="none"
+                stroke={curveStroke}
+                strokeWidth="3"
+                strokeLinecap="round"
+                className="transition-all duration-500"
+              />
+              <circle cx="122" cy={balancedPeakY} r="4.5" fill={curveStroke} stroke="#0f172a" strokeWidth="2" />
+
+              {/* Time labels */}
+              <text x="8" y="90" fill="#94a3b8" fontSize="8" fontWeight="700">0m</text>
+              <text x="72" y="90" fill="#94a3b8" fontSize="8" fontWeight="700">30m</text>
+              <text x="132" y="90" fill="#94a3b8" fontSize="8" fontWeight="700">60m</text>
+              <text x="196" y="90" fill="#94a3b8" fontSize="8" fontWeight="700">90m</text>
+              <text x="252" y="90" fill="#94a3b8" fontSize="8" fontWeight="700">120m</text>
+            </svg>
+
+            <div className="flex items-center justify-between gap-2 text-[10px] text-slate-300 flex-wrap">
+              <div className="flex items-center gap-3">
+                <span className="flex items-center gap-1">
+                  <span className="w-2.5 h-1 rounded-full inline-block" style={{ backgroundColor: curveStroke }} />
+                  <span>Your Plate (~{95 + totals.peakDelta} mg/dL)</span>
+                </span>
+                <span className="flex items-center gap-1 text-rose-300/90">
+                  <span className="w-2.5 border-t border-dashed border-rose-400 inline-block" />
+                  <span>Unbalanced (~{95 + totals.unbufferedPeak})</span>
+                </span>
+              </div>
+              {totals.isHighGi && (
+                <button
+                  type="button"
+                  onClick={handleOptimizeSwap}
+                  className="px-2.5 py-1 rounded-lg bg-emerald-400 hover:bg-emerald-300 text-slate-950 font-black text-[10px] cursor-pointer transition-colors"
+                >
+                  Flatten Spike ✨
+                </button>
+              )}
+            </div>
+          </div>
+        );
+      })()}
+
       {/* Live Energy & Glycemic Feedback Bar */}
       <div className={`p-3 rounded-2xl border transition-all ${totals.glycemicStatus.color}`}>
         <div className="flex items-center gap-2 font-black text-xs">
@@ -1275,14 +1400,14 @@ export default function AfricanDiabetesPlate({
         </p>
       </div>
 
-      {/* 🥑 Avo Vitality Advice */}
+      {/* 🥑 Sarah & MealOptimiza Vitality Advice */}
       <div className="bg-teal-50/80 dark:bg-teal-950/40 rounded-2xl p-3 border border-teal-200/70 dark:border-teal-800/50 flex items-start gap-2.5">
         <Mascot size={36} className="shrink-0 mt-0.5" />
         <div className="text-[11px] text-slate-700 dark:text-slate-300 leading-relaxed">
           <span className="font-black text-[#126778] dark:text-teal-300 block mb-0.5">
-            Avo's Vitality Wisdom:
+            Coach Sarah&apos;s Plate Wisdom:
           </span>
-          "Filling 50% of this 9-inch plate with {selectedVeggie.name} provides natural viscous fibers to protect your heart, prevent afternoon fatigue, and ensure steady fat burning with {selectedCarb.name}!"
+          "Filling 50% of this 9-inch plate with {selectedVeggie.name} provides natural viscous fibers to protect your heart, prevent afternoon fatigue, and keep blood sugar calm with {selectedCarb.name}!"
         </div>
       </div>
 

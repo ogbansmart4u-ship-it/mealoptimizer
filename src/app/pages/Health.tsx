@@ -571,11 +571,13 @@ export default function Health() {
 
       <div className="px-4 sm:px-6 max-w-2xl mx-auto mt-4 space-y-6">
         {/* 🌟 CONTINUOUS LIVE CLINICAL WISDOM MARQUEE TICKER */}
-        <div className="relative overflow-hidden bg-white/80 dark:bg-stone-900/80 backdrop-blur-xl border border-stone-200/80 dark:border-stone-800 rounded-2xl py-2 px-3 shadow-2xs group select-none">
-          {/* Edge gradient fade masks */}
-          <div className="absolute left-0 top-0 bottom-0 w-8 bg-gradient-to-r from-white dark:from-stone-900 to-transparent z-10 pointer-events-none" />
-          <div className="absolute right-0 top-0 bottom-0 w-8 bg-gradient-to-l from-white dark:from-stone-900 to-transparent z-10 pointer-events-none" />
-
+        <div
+          className="relative overflow-hidden bg-white/80 dark:bg-stone-900/80 backdrop-blur-xl border border-stone-200/80 dark:border-stone-800 rounded-2xl py-2 px-3 shadow-2xs group select-none"
+          style={{
+            WebkitMaskImage: "linear-gradient(to right, transparent 0%, black 7%, black 93%, transparent 100%)",
+            maskImage: "linear-gradient(to right, transparent 0%, black 7%, black 93%, transparent 100%)",
+          }}
+        >
           <div className="flex w-max animate-marquee gap-8 items-center group-hover:[animation-play-state:paused]">
             {[...CLINICAL_MARQUEE_ITEMS, ...CLINICAL_MARQUEE_ITEMS].map((item, idx) => (
               <div key={idx} className="flex items-center gap-2 text-xs font-semibold text-stone-700 dark:text-stone-300 shrink-0">
@@ -668,10 +670,10 @@ export default function Health() {
             </div>
             <div className="min-w-0">
               <div className="flex items-center gap-1.5 flex-wrap">
-                <span className="text-xs font-bold uppercase tracking-wider bg-emerald-400 text-stone-950 px-2 py-0.5 rounded-full shadow-2xs">
+                <span className="text-[10.5px] font-bold uppercase tracking-wider bg-emerald-400 text-stone-950 px-2 py-0.5 rounded-full shadow-2xs whitespace-nowrap shrink-0">
                   Live Sensor Sync
                 </span>
-                <span className="text-xs font-bold text-emerald-200">
+                <span className="text-xs font-bold text-emerald-200 whitespace-nowrap">
                   Dexcom • Libre • HealthKit
                 </span>
               </div>

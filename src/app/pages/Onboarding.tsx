@@ -32,6 +32,8 @@ import { setSubscriptionStatus, CurrencyCode, BillingCycle, PlanTier } from "../
 
 type OnboardingStep = 
   | "welcome"
+  | "express_staple"
+  | "express_payoff"
   | "diagnostic_goal"
   | "diagnostic_diet"
   | "diagnostic_hurdle"
@@ -44,10 +46,22 @@ type OnboardingStep =
 
 export default function Onboarding() {
   const navigate = useNavigate();
-  const { setMode } = useAppMode();
+  const { setMode, setParentMode } = useAppMode();
   const { signUp, user } = useAuth();
 
   const [step, setStep] = useState<OnboardingStep>("welcome");
+  const [expressGoal, setExpressGoal] = useState<string>("Control Blood Sugar & Prevent Spikes");
+  const [expressStaple, setExpressStaple] = useState<{
+    name: string;
+    swap: string;
+    soup: string;
+    spikeDrop: string;
+  }>({
+    name: "Pounded Yam / Eba",
+    swap: "Unripe Plantain & Oat Swallow (1 Fist)",
+    soup: "2 Ladles Ewedu or Fresh Okra + Grilled Tilapia",
+    spikeDrop: "-38%",
+  });
 
   const handleCloseOnboarding = () => {
     triggerHaptic("light");
@@ -304,39 +318,212 @@ export default function Onboarding() {
               Answer 6 quick questions to generate your personalized low-glycemic African nutrition blueprint.
             </p>
 
-            <div className="space-y-2.5 my-6 text-left">
-              <div className="flex items-center gap-3 bg-teal-50/70 border border-teal-100/80 rounded-2xl p-3">
-                <span className="text-xl">🩺</span>
-                <span className="text-xs font-bold text-gray-800">
-                  Targeted A1c, BP &amp; Visceral Belly Fat formulas
-                </span>
+            {/* 10X 3-Step Express Value-First Selector right on Step 1 */}
+            <div className="space-y-2 my-5 text-left">
+              <div className="text-[11px] font-black uppercase tracking-wider text-[#164E3D] dark:text-emerald-400">
+                Step 1 of 3 · What are we optimizing today?
               </div>
-              <div className="flex items-center gap-3 bg-teal-50/70 border border-teal-100/80 rounded-2xl p-3">
-                <span className="text-xl">🍲</span>
-                <span className="text-xs font-bold text-gray-800">
-                  Real African foods (Egusi, Jollof, Fufu &amp; Low-GI Swaps)
-                </span>
-              </div>
-              <div className="flex items-center gap-3 bg-teal-50/70 border border-teal-100/80 rounded-2xl p-3">
-                <span className="text-xl">⚡</span>
-                <span className="text-xs font-bold text-gray-800">
-                  AI instant food photo analysis &amp; portion calculator
-                </span>
+              <div className="grid grid-cols-2 gap-2">
+                {[
+                  { label: "Blood Sugar", icon: "🩺", value: "Control Blood Sugar & Prevent Spikes" },
+                  { label: "Blood Pressure", icon: "🫀", value: "Lower Blood Pressure & Protect Heart" },
+                  { label: "Weight & Energy", icon: "⚖️", value: "Burn Belly Fat & Lose Weight" },
+                  { label: "Care for a Parent", icon: "👵🏾", value: "Diaspora Parent Care" },
+                ].map((opt) => (
+                  <button
+                    key={opt.value}
+                    type="button"
+                    onClick={() => {
+                      triggerHaptic("medium");
+                      setExpressGoal(opt.value);
+                      setHealthGoals([opt.value]);
+                      if (opt.value === "Diaspora Parent Care") {
+                        setParentMode(true);
+                      }
+                      setStep("express_staple");
+                    }}
+                    className="p-3 rounded-2xl border-2 border-teal-100 dark:border-white/10 hover:border-[#164E3D] dark:hover:border-emerald-400 bg-teal-50/50 dark:bg-white/5 text-left transition-all cursor-pointer active:scale-95 flex items-center gap-2"
+                  >
+                    <span className="text-xl shrink-0">{opt.icon}</span>
+                    <span className="text-xs font-black text-gray-900 dark:text-white leading-tight">{opt.label}</span>
+                  </button>
+                ))}
               </div>
             </div>
 
             <button
+              type="button"
               onClick={() => {
                 triggerHaptic("medium");
-                setStep("diagnostic_goal");
+                setStep("express_staple");
               }}
-              className="w-full bg-gradient-to-r from-[#1f7a8c] to-[#0d9488] hover:from-[#1a6273] hover:to-[#0f766e] text-white rounded-2xl py-4 font-black text-sm shadow-lg hover:shadow-xl transition-all flex items-center justify-center gap-2 cursor-pointer active:scale-98"
+              className="w-full bg-gradient-to-r from-[#164E3D] to-[#0d9488] hover:opacity-95 text-white rounded-2xl py-3.5 font-black text-sm shadow-lg hover:shadow-xl transition-all flex items-center justify-center gap-2 cursor-pointer active:scale-98"
             >
-              <span>Begin Free Metabolic Assessment</span>
+              <span>See My Custom Plate (30s)</span>
               <ArrowRight size={16} />
             </button>
 
-            <p className="text-[11px] text-gray-500 font-semibold mt-3">⏱️ Takes only 45 seconds</p>
+            <button
+              type="button"
+              onClick={() => {
+                triggerHaptic("light");
+                setStep("diagnostic_goal");
+              }}
+              className="mt-2.5 text-[11px] text-[#164E3D] dark:text-emerald-400 font-bold hover:underline cursor-pointer"
+            >
+              Or take full 6-question clinical intake →
+            </button>
+          </div>
+        )}
+
+        {/* ============================================================ */}
+        {/* 1B. EXPRESS STEP 2: PICK FAVORITE CULTURAL STAPLE            */}
+        {/* ============================================================ */}
+        {step === "express_staple" && (
+          <div className="bg-white dark:bg-[#171E1B] rounded-3xl shadow-2xl p-6 sm:p-8 animate-in fade-in zoom-in-95 duration-200 border border-teal-100 dark:border-white/10 relative space-y-4">
+            <div className="flex items-center justify-between">
+              <span className="text-[10.5px] font-black uppercase tracking-wider text-[#164E3D] dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/60 px-2.5 py-1 rounded-full">
+                Step 2 of 3 · Your Favorite Meal
+              </span>
+              <button
+                type="button"
+                onClick={handleCloseOnboarding}
+                className="p-1.5 rounded-full text-gray-400 hover:text-gray-700 cursor-pointer"
+                aria-label="Skip to dashboard"
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            <div>
+              <h2 className="text-xl font-black text-gray-900 dark:text-white leading-tight">
+                Which meal do you eat most often? 🍲
+              </h2>
+              <p className="text-xs text-gray-600 dark:text-gray-300 mt-1">
+                We&apos;ll instantly build your low-spike plate without banning your culture.
+              </p>
+            </div>
+
+            <div className="space-y-2">
+              {[
+                {
+                  name: "Pounded Yam / Eba",
+                  emoji: "🥣",
+                  swap: "Unripe Plantain & Oat Swallow (1 Fist)",
+                  soup: "2 Ladles Ewedu or Fresh Okra + Grilled Tilapia",
+                  spikeDrop: "-38%",
+                },
+                {
+                  name: "Jollof or White Rice",
+                  emoji: "🍚",
+                  swap: "Cooled Ofada / Brown Jollof (1 Fist)",
+                  soup: "50% Efo Riro / Steamed Greens + Titus Mackerel",
+                  spikeDrop: "-34%",
+                },
+                {
+                  name: "Amala & Traditional Soups",
+                  emoji: "🍲",
+                  swap: "Black Amala (1 Fist — Moderate GI)",
+                  soup: "2 Ladles Ewedu + Gbegiri (light oil) + Lean Goat",
+                  spikeDrop: "-31%",
+                },
+                {
+                  name: "Fufu / Semovita",
+                  emoji: "🥘",
+                  swap: "Almond-Psyllium or Oat Swallow (1 Fist)",
+                  soup: "2 Ladles Egusi & Ugwu + Smoked Fish",
+                  spikeDrop: "-42%",
+                },
+              ].map((item) => (
+                <button
+                  key={item.name}
+                  type="button"
+                  onClick={() => {
+                    triggerHaptic("medium");
+                    setExpressStaple(item);
+                    setCulturalDiets([item.name]);
+                    setStep("express_payoff");
+                  }}
+                  className="w-full p-3.5 rounded-2xl border-2 border-stone-200 dark:border-white/10 hover:border-[#164E3D] dark:hover:border-emerald-400 bg-stone-50/70 dark:bg-white/5 flex items-center justify-between gap-3 text-left transition-all cursor-pointer active:scale-[0.98]"
+                >
+                  <div className="flex items-center gap-3">
+                    <span className="text-2xl">{item.emoji}</span>
+                    <div>
+                      <div className="text-sm font-black text-gray-900 dark:text-white">{item.name}</div>
+                      <div className="text-[11px] text-gray-500 dark:text-gray-400">Tap for instant balance formula</div>
+                    </div>
+                  </div>
+                  <ChevronRight size={16} className="text-[#164E3D] dark:text-emerald-400 shrink-0" />
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* ============================================================ */}
+        {/* 1C. EXPRESS STEP 3: INSTANT PERSONALIZED AHA! PAYOFF         */}
+        {/* ============================================================ */}
+        {step === "express_payoff" && (
+          <div className="bg-white dark:bg-[#171E1B] rounded-3xl shadow-2xl p-6 sm:p-8 animate-in fade-in zoom-in-95 duration-200 border border-teal-100 dark:border-white/10 space-y-4">
+            <div className="flex items-center justify-between">
+              <span className="text-[10.5px] font-black uppercase tracking-wider text-emerald-800 dark:text-emerald-300 bg-emerald-100 dark:bg-emerald-950/60 px-2.5 py-1 rounded-full">
+                Step 3 of 3 · Your Instant Blueprint ✨
+              </span>
+              <span className="text-xs font-black text-emerald-700 dark:text-emerald-400">
+                {expressStaple.spikeDrop} Spike Shield
+              </span>
+            </div>
+
+            <h2 className="text-xl font-black text-gray-900 dark:text-white leading-tight">
+              Your Balanced {expressStaple.name} Formula 🥑
+            </h2>
+
+            <div className="rounded-2xl p-4 bg-gradient-to-br from-[#164E3D] to-[#0f382c] text-white space-y-2.5 shadow-lg">
+              <div className="text-[11px] font-bold uppercase tracking-wider text-emerald-200">
+                Goal: {expressGoal}
+              </div>
+              <div className="space-y-1.5 text-xs">
+                <div className="flex items-start gap-2">
+                  <span className="text-emerald-300 font-black">50%</span>
+                  <span><strong>Soup First:</strong> {expressStaple.soup}</span>
+                </div>
+                <div className="flex items-start gap-2">
+                  <span className="text-amber-300 font-black">25%</span>
+                  <span><strong>Smart Swap:</strong> {expressStaple.swap}</span>
+                </div>
+                <div className="flex items-start gap-2">
+                  <span className="text-cyan-300 font-black">10m</span>
+                  <span><strong>After Meal:</strong> Gentle 10-minute walk + 1 glass water</span>
+                </div>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => {
+                triggerHaptic("success");
+                localStorage.setItem("userGoal", expressGoal);
+                localStorage.setItem("userDiet", expressStaple.name);
+                localStorage.setItem("mealoptimiza_questionnaire_completed", "true");
+                localStorage.setItem("onboardingComplete", "true");
+                localStorage.setItem("hasCompletedHealthSetup", "true");
+                localStorage.setItem("mealoptimiza_guest_mode", "true");
+                toast.success("Custom Plate Ready! Welcome to MealOptimiza 🥑");
+                navigate("/home?demo=true");
+              }}
+              className="w-full py-3.5 rounded-2xl bg-gradient-to-r from-[#164E3D] to-[#0d9488] hover:opacity-95 text-white font-black text-sm shadow-lg flex items-center justify-center gap-2 cursor-pointer active:scale-98"
+            >
+              <span>Open My Live Dashboard Now</span>
+              <ArrowRight size={16} />
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setStep("diagnostic_meds")}
+              className="w-full text-center text-[11px] font-bold text-gray-500 dark:text-gray-400 hover:text-[#164E3D] dark:hover:text-emerald-400 cursor-pointer"
+            >
+              Add medications &amp; biometrics for deeper calibration →
+            </button>
           </div>
         )}
 
