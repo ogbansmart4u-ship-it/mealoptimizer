@@ -1,0 +1,17 @@
+name: Supabase Project Keep-Alive Heartbeat
+
+on:
+  schedule:
+    # Runs every 3 days at 08:00 UTC to prevent Supabase Free-Tier 7-day inactivity pause
+    - cron: '0 8 */3 * *'
+  workflow_dispatch:
+
+jobs:
+  ping-supabase:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping Supabase Auth & Edge Function Health
+        run: |
+          echo "Pinging Supabase Auth & REST endpoints to keep project active..."
+          curl -s -o /dev/null -w "Auth Health Status: %{http_code}\n" "https://jgbffgckrhiqshkogvia.supabase.co/auth/v1/health" || true
+          curl -s -o /dev/null -w "Edge Function Status: %{http_code}\n" "https://jgbffgckrhiqshkogvia.supabase.co/functions/v1/make-server-ba6f1f45/health" || true

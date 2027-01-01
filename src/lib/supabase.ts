@@ -6,12 +6,29 @@ const supabaseUrl = `https://${projectId}.supabase.co`;
 // Sentinel thrown by signUp when Supabase requires email confirmation before login
 export const EMAIL_CONFIRMATION_REQUIRED = 'EMAIL_CONFIRMATION_REQUIRED';
 
+// Custom resilient fetch with 3.5s timeout so paused/offline Supabase never hangs the app
+const resilientFetch: typeof fetch = async (input, init) => {
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), 3500);
+  try {
+    return await fetch(input, {
+      ...init,
+      signal: init?.signal || controller.signal,
+    });
+  } finally {
+    clearTimeout(timeoutId);
+  }
+};
+
 // Create a singleton Supabase client for the frontend
 export const supabase = createClient(supabaseUrl, publicAnonKey, {
   auth: {
     persistSession: true,
     autoRefreshToken: true,
     storageKey: 'mealoptimiza-auth',
+  },
+  global: {
+    fetch: resilientFetch,
   },
 });
 
@@ -53,10 +70,8 @@ export async function getAccessToken() {
       const { data: { session: refreshedSession }, error: refreshError } = await supabase.auth.refreshSession();
       
       if (refreshError) {
-        console.error('❌ Failed to refresh session:', refreshError);
-        // Clear the invalid session
-        await supabase.auth.signOut();
-        return null;
+        console.warn('⚠️ Could not refresh session (backend offline or unreachable), keeping local state:', refreshError.message);
+        return session.access_token || null;
       }
       
       if (!refreshedSession) {
