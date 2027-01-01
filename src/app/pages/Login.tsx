@@ -135,22 +135,28 @@ export default function Login() {
           throw signupErr;
         }
 
-        try { localStorage.setItem("mealoptimiza_has_account", "true"); } catch {}
+        try {
+          localStorage.setItem("mealoptimiza_has_account", "true");
+          localStorage.removeItem("mealoptimiza_guest_mode");
+        } catch {}
         setMascotGesture("celebrate");
         triggerHaptic("success");
         toast.success("Account created! Welcome to MealOptimiza 🥑", {
           duration: 2500,
         });
-        setTimeout(() => navigate("/home"), 400);
+        navigate("/home", { replace: true });
       } else {
         await signIn(email, password);
-        try { localStorage.setItem("mealoptimiza_has_account", "true"); } catch {}
+        try {
+          localStorage.setItem("mealoptimiza_has_account", "true");
+          localStorage.removeItem("mealoptimiza_guest_mode");
+        } catch {}
         setMascotGesture("celebrate");
         triggerHaptic("success");
         toast.success("Welcome back! Loading your dashboard...", {
           duration: 2000,
         });
-        setTimeout(() => navigate("/home"), 400);
+        navigate("/home", { replace: true });
       }
     } catch (error: any) {
       setMascotGesture("idle");

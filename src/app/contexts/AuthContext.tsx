@@ -82,9 +82,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   useEffect(() => {
-    // 1. Detect if the user arrived via a password reset email link with recovery hash/params
+    let isMounted = true;
     const hash = typeof window !== "undefined" ? window.location.hash || "" : "";
     const search = typeof window !== "undefined" ? window.location.search || "" : "";
+    const searchParams = typeof window !== "undefined" ? new URLSearchParams(search) : new URLSearchParams();
+    const hashParams = new URLSearchParams(hash.startsWith("#") ? hash.slice(1) : hash);
+
+    // 1. Detect if the user arrived via a password reset email link with recovery hash/params
     if (hash.includes("type=recovery") || search.includes("type=recovery")) {
       if (window.location.pathname !== "/reset-password") {
         window.location.replace(`/reset-password${search}${hash}`);
@@ -92,54 +96,58 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
     }
 
-    // 0. Check if a local demo / fallback session or cached Supabase session exists
-    try {
-      const storedDemo = localStorage.getItem("mealoptimiza_demo_session");
-      if (storedDemo) {
-        const demoUser = JSON.parse(storedDemo);
-        setUser(demoUser);
-        setLoading(false);
-        return;
-      }
-      const storedSbAuth = localStorage.getItem("mealoptimiza-auth");
-      if (storedSbAuth) {
-        const parsed = JSON.parse(storedSbAuth);
-        if (parsed?.user) {
-          setUser(parsed.user);
-          setLoading(false);
-        }
-      }
-    } catch {}
-
-    // Safety timeout so loading never hangs if Supabase DNS is paused/unreachable
-    const bootTimeout = setTimeout(() => {
-      setLoading(false);
-    }, 1800);
-
-    // Check active sessions and set the user
-    supabase.auth
-      .getSession()
-      .then(({ data: { session } }) => {
-        clearTimeout(bootTimeout);
-        console.log("Initial session check:", session ? "Session found" : "No session");
-        if (session?.user) {
-          setUser(session.user);
-        }
-        setLoading(false);
-      })
-      .catch((err) => {
-        clearTimeout(bootTimeout);
-        console.warn("Supabase session check unreachable (using local state):", err?.message || err);
-        setLoading(false);
+    // Surface OAuth provider errors clearly instead of silently looping back to /login
+    const oauthError = searchParams.get("error_description") || hashParams.get("error_description") || searchParams.get("error") || hashParams.get("error");
+    if (oauthError) {
+      toast.error("Sign-in could not be completed", {
+        description: decodeURIComponent(oauthError.replace(/\+/g, " ")),
+        duration: 6000,
       });
+      try {
+        window.history.replaceState({}, document.title, window.location.pathname);
+      } catch {}
+    }
 
-    // Listen for changes on auth state
+    const oauthCode = searchParams.get("code");
+    const hashAccessToken = hashParams.get("access_token");
+    const hashRefreshToken = hashParams.get("refresh_token");
+    const hasCallbackParams = Boolean(!oauthError && (oauthCode || (hashAccessToken && hashRefreshToken)));
+
+    // 2. Check cached local / Supabase session ONLY when no fresh OAuth callback is arriving
+    if (!hasCallbackParams) {
+      try {
+        const storedDemo = localStorage.getItem("mealoptimiza_demo_session");
+        if (storedDemo) {
+          const demoUser = JSON.parse(storedDemo);
+          if (demoUser?.id) {
+            setUser(demoUser);
+            setLoading(false);
+          }
+        } else {
+          const storedSbAuth = localStorage.getItem("mealoptimiza-auth");
+          if (storedSbAuth) {
+            const parsed = JSON.parse(storedSbAuth);
+            if (parsed?.user?.id) {
+              setUser(parsed.user);
+              setLoading(false);
+            }
+          }
+        }
+      } catch {}
+    }
+
+    // Give OAuth code/token exchange up to 10s; normal boot 3.5s
+    const bootTimeout = setTimeout(() => {
+      if (isMounted) setLoading(false);
+    }, hasCallbackParams ? 10000 : 3500);
+
+    // 3. Listen for changes on auth state FIRST so no SIGNED_IN event is ever missed
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((event, session) => {
-      console.log("Auth state change:", event, session ? "Session exists" : "No session");
+      if (!isMounted) return;
 
-      // 2. If Supabase fires PASSWORD_RECOVERY event, force-route to /reset-password
+      // If Supabase fires PASSWORD_RECOVERY event, force-route to /reset-password
       if (event === "PASSWORD_RECOVERY") {
         if (typeof window !== "undefined" && window.location.pathname !== "/reset-password") {
           window.location.replace(`/reset-password${window.location.search}${window.location.hash}`);
@@ -156,23 +164,105 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         return;
       }
 
-      // Reset the toast flag when user signs in
       if (event === "SIGNED_IN" || event === "TOKEN_REFRESHED") {
         hasShownSessionExpiredToast.current = false;
         userSignedOut.current = false;
+        try {
+          localStorage.removeItem("mealoptimiza_demo_session");
+          localStorage.removeItem("mealoptimiza_guest_mode");
+          localStorage.setItem("mealoptimiza_has_account", "true");
+        } catch {}
       }
 
       if (session?.user) {
+        clearTimeout(bootTimeout);
         setUser(session.user);
+        setLoading(false);
+        // Clean OAuth code/hash from URL once session is established
+        if (typeof window !== "undefined" && (window.location.search.includes("code=") || window.location.hash.includes("access_token="))) {
+          try {
+            window.history.replaceState({}, document.title, window.location.pathname);
+          } catch {}
+        }
+      } else if (!hasCallbackParams) {
+        setLoading(false);
       }
-      setLoading(false);
     });
 
+    // 4. Resolve active session (and explicitly complete PKCE / implicit OAuth callbacks if needed)
+    const initSession = async () => {
+      try {
+        const { data: { session } } = await supabase.auth.getSession();
+        if (!isMounted) return;
+
+        if (session?.user) {
+          clearTimeout(bootTimeout);
+          setUser(session.user);
+          setLoading(false);
+          if (hasCallbackParams && typeof window !== "undefined") {
+            try {
+              window.history.replaceState({}, document.title, window.location.pathname);
+            } catch {}
+          }
+          return;
+        }
+
+        // Explicitly finish PKCE ?code= exchange if detectSessionInUrl hasn't resolved yet
+        if (oauthCode) {
+          const { data: exchanged, error: exchangeErr } = await supabase.auth.exchangeCodeForSession(oauthCode);
+          if (!isMounted) return;
+          if (!exchangeErr && exchanged?.session?.user) {
+            clearTimeout(bootTimeout);
+            try {
+              localStorage.removeItem("mealoptimiza_demo_session");
+              localStorage.removeItem("mealoptimiza_guest_mode");
+              localStorage.setItem("mealoptimiza_has_account", "true");
+              window.history.replaceState({}, document.title, window.location.pathname);
+            } catch {}
+            setUser(exchanged.session.user);
+            setLoading(false);
+            return;
+          }
+        }
+
+        // Explicitly finish implicit #access_token= callback if present
+        if (hashAccessToken && hashRefreshToken) {
+          const { data: hydrated, error: setErr } = await supabase.auth.setSession({
+            access_token: hashAccessToken,
+            refresh_token: hashRefreshToken,
+          });
+          if (!isMounted) return;
+          if (!setErr && hydrated?.session?.user) {
+            clearTimeout(bootTimeout);
+            try {
+              localStorage.removeItem("mealoptimiza_demo_session");
+              localStorage.removeItem("mealoptimiza_guest_mode");
+              localStorage.setItem("mealoptimiza_has_account", "true");
+              window.history.replaceState({}, document.title, window.location.pathname);
+            } catch {}
+            setUser(hydrated.session.user);
+            setLoading(false);
+            return;
+          }
+        }
+
+        clearTimeout(bootTimeout);
+        setLoading(false);
+      } catch (err: any) {
+        clearTimeout(bootTimeout);
+        console.warn("Supabase session check unreachable (using local state):", err?.message || err);
+        if (isMounted) setLoading(false);
+      }
+    };
+
+    initSession();
+
     return () => {
+      isMounted = false;
       clearTimeout(bootTimeout);
       subscription.unsubscribe();
     };
-  }, []); // Remove dependencies to prevent infinite loops
+  }, []);
 
   const signIn = async (email: string, password: string) => {
     userSignedOut.current = false;
@@ -199,8 +289,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         }
         throw error;
       }
-      console.log("Sign in successful:", data.user?.email);
+      try {
+        localStorage.removeItem("mealoptimiza_demo_session");
+        localStorage.removeItem("mealoptimiza_guest_mode");
+        localStorage.setItem("mealoptimiza_has_account", "true");
+      } catch {}
       setUser(data.user);
+      setLoading(false);
     } catch (err: any) {
       const msg = (err?.message || String(err)).toLowerCase();
       if (msg.includes("fetch") || msg.includes("network") || msg.includes("abort") || msg.includes("load failed")) {
@@ -261,6 +356,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const signInWithGoogle = async () => {
     userSignedOut.current = false;
+    try {
+      sessionStorage.setItem("mealoptimiza_oauth_pending", "true");
+      localStorage.removeItem("mealoptimiza_demo_session");
+      localStorage.removeItem("mealoptimiza_guest_mode");
+    } catch {}
 
     // Pre-verify that Supabase Auth DNS is reachable before redirecting browser
     const reachable = await isSupabaseHostReachable();
@@ -279,9 +379,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     if (error) {
       console.error("Google sign-in error:", error);
-      activateLocalFallbackSession("google.user@mealoptimiza.com", "Frank Ogban");
-      window.location.assign("/home");
-      return;
+      try { sessionStorage.removeItem("mealoptimiza_oauth_pending"); } catch {}
+      throw error;
     }
 
     console.log("Google OAuth initiated:", data);
@@ -289,6 +388,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const signInWithApple = async () => {
     userSignedOut.current = false;
+    try {
+      sessionStorage.setItem("mealoptimiza_oauth_pending", "true");
+      localStorage.removeItem("mealoptimiza_demo_session");
+      localStorage.removeItem("mealoptimiza_guest_mode");
+    } catch {}
 
     const reachable = await isSupabaseHostReachable();
     if (!reachable) {
@@ -306,9 +410,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     if (error) {
       console.error("Apple sign-in error:", error);
-      activateLocalFallbackSession("apple.user@mealoptimiza.com", "Frank Ogban");
-      window.location.assign("/home");
-      return;
+      try { sessionStorage.removeItem("mealoptimiza_oauth_pending"); } catch {}
+      throw error;
     }
 
     console.log("Apple OAuth initiated:", data);

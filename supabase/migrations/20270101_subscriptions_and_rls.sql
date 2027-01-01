@@ -40,10 +40,6 @@ create policy "Users can read own subscription"
 -- Helper RPC / SQL check for Edge Functions & policies
 create or replace function public.is_active_pro(target_user_id uuid)
 returns boolean
-language sql
-stable
-security definer
-set search_path = public
 as $$
   select exists (
     select 1
@@ -53,12 +49,12 @@ as $$
       and s.plan in ('pro', 'family', 'enterprise')
       and (s.expires_at is null or s.expires_at > now())
   );
-$$;
+$$ language sql stable security definer set search_path = public;
 
 -- ============================================================================
 -- Idempotent RLS Hardening for Existing Personal Health Record (PHR) Tables
 -- ============================================================================
-do $$
+do language plpgsql $$
 declare
   tbl text;
 begin

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Link, useNavigate } from "react-router";
 import {
   Utensils,
@@ -50,6 +50,21 @@ export default function Landing() {
   const { t } = useLanguage();
   const { user } = useAuth();
   const [mascotGesture, setMascotGesture] = useState<"wave" | "celebrate" | "thumbsup">("wave");
+
+  // If an OAuth callback (Google/Apple/email link) landed on "/" instead of "/home", forward straight to the dashboard once authenticated
+  useEffect(() => {
+    if (!user?.id || typeof window === "undefined") return;
+    const oauthPending = sessionStorage.getItem("mealoptimiza_oauth_pending") === "true";
+    const hadCallback =
+      window.location.search.includes("code=") ||
+      window.location.hash.includes("access_token=");
+    if (oauthPending || hadCallback) {
+      try {
+        sessionStorage.removeItem("mealoptimiza_oauth_pending");
+      } catch {}
+      navigate("/home", { replace: true });
+    }
+  }, [user?.id, navigate]);
   const [mascotGreetingIndex, setMascotGreetingIndex] = useState(0);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 

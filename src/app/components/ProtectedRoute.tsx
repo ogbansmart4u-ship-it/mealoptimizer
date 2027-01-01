@@ -2,9 +2,22 @@ import { useEffect } from "react";
 import { useNavigate } from "react-router";
 import { useAuth } from "../contexts/AuthContext";
 
+function hasActiveAuthCallback(): boolean {
+  if (typeof window === "undefined") return false;
+  const search = window.location.search || "";
+  const hash = window.location.hash || "";
+  if (search.includes("error=") || hash.includes("error=")) return false;
+  return (
+    search.includes("code=") ||
+    hash.includes("access_token=") ||
+    hash.includes("refresh_token=")
+  );
+}
+
 export default function ProtectedRoute({ children }: { children: React.ReactNode }) {
   const { user, loading } = useAuth();
   const navigate = useNavigate();
+  const authCallbackInFlight = hasActiveAuthCallback();
 
   const isGuestMode = typeof window !== "undefined" && (
     localStorage.getItem("mealoptimiza_guest_mode") === "true" ||
@@ -24,17 +37,19 @@ export default function ProtectedRoute({ children }: { children: React.ReactNode
   }, []);
 
   useEffect(() => {
-    // Only redirect after loading is complete and we know there's no user and not in guest demo mode
-    if (!loading && !user && !isGuestMode) {
+    // Never bounce back to /login while auth is loading OR an OAuth callback (?code= / #access_token=) is being exchanged
+    if (!loading && !user && !isGuestMode && !authCallbackInFlight) {
       navigate("/login", { replace: true });
     }
-  }, [user, loading, navigate, isGuestMode]);
+  }, [user, loading, navigate, isGuestMode, authCallbackInFlight]);
 
-  // Show loading state while checking auth
-  if (loading) {
+  // Show loading state while checking auth or completing OAuth callback
+  if (loading || (authCallbackInFlight && !user)) {
     return (
       <div className="min-h-screen bg-canvas-organic dark:bg-[#0F1412] flex items-center justify-center">
-        <div className="text-[#164E3D] dark:text-emerald-400 font-semibold text-sm">Loading...</div>
+        <div className="text-[#164E3D] dark:text-emerald-400 font-semibold text-sm">
+          {authCallbackInFlight ? "Completing sign in..." : "Loading..."}
+        </div>
       </div>
     );
   }

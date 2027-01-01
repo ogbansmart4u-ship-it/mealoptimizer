@@ -6,10 +6,10 @@ const supabaseUrl = `https://${projectId}.supabase.co`;
 // Sentinel thrown by signUp when Supabase requires email confirmation before login
 export const EMAIL_CONFIRMATION_REQUIRED = 'EMAIL_CONFIRMATION_REQUIRED';
 
-// Custom resilient fetch with 3.5s timeout so paused/offline Supabase never hangs the app
+// Custom resilient fetch with 12s timeout so slow mobile/cold Supabase auth exchanges never abort early
 const resilientFetch: typeof fetch = async (input, init) => {
   const controller = new AbortController();
-  const timeoutId = setTimeout(() => controller.abort(), 3500);
+  const timeoutId = setTimeout(() => controller.abort(), 12000);
   try {
     return await fetch(input, {
       ...init,
@@ -25,6 +25,7 @@ export const supabase = createClient(supabaseUrl, publicAnonKey, {
   auth: {
     persistSession: true,
     autoRefreshToken: true,
+    detectSessionInUrl: true,
     storageKey: 'mealoptimiza-auth',
   },
   global: {
