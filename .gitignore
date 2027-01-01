@@ -12,6 +12,7 @@ dist-ssr
 *.sln
 *.sw?
 tmp_test
+scratch/
 
 # 🛡️ Environment Variables & API Secrets
 .env
