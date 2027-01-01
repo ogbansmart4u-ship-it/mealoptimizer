@@ -239,6 +239,58 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             setLoading(false);
             return;
           }
+
+          // Mobile network resilience: if Google OAuth just returned a valid Supabase JWT
+          // but the follow-up /auth/v1/user fetch failed transiently ("Failed to fetch"),
+          // decode the signed JWT payload directly and hydrate the session locally.
+          const errMsg = String(setErr?.message || "").toLowerCase();
+          if (
+            errMsg.includes("failed to fetch") ||
+            errMsg.includes("network") ||
+            errMsg.includes("load failed") ||
+            errMsg.includes("abort")
+          ) {
+            try {
+              const parts = hashAccessToken.split(".");
+              if (parts.length === 3) {
+                const base64 = parts[1].replace(/-/g, "+").replace(/_/g, "/");
+                const padded = base64.padEnd(base64.length + ((4 - (base64.length % 4)) % 4), "=");
+                const payload = JSON.parse(atob(padded));
+                if (payload?.sub) {
+                  const hydratedUser: any = {
+                    id: payload.sub,
+                    aud: payload.aud || "authenticated",
+                    role: payload.role || "authenticated",
+                    email: payload.email || "",
+                    phone: payload.phone || "",
+                    email_confirmed_at: new Date().toISOString(),
+                    app_metadata: payload.app_metadata || { provider: "google" },
+                    user_metadata: payload.user_metadata || {},
+                    created_at: new Date().toISOString(),
+                    updated_at: new Date().toISOString(),
+                  };
+                  const persistedSession = {
+                    access_token: hashAccessToken,
+                    refresh_token: hashRefreshToken,
+                    token_type: "bearer",
+                    expires_at: payload.exp || Math.floor(Date.now() / 1000) + 3600,
+                    expires_in: 3600,
+                    user: hydratedUser,
+                  };
+                  localStorage.setItem("mealoptimiza-auth", JSON.stringify(persistedSession));
+                  localStorage.removeItem("mealoptimiza_demo_session");
+                  localStorage.removeItem("mealoptimiza_guest_mode");
+                  localStorage.setItem("mealoptimiza_has_account", "true");
+                  window.history.replaceState({}, document.title, window.location.pathname);
+                  clearTimeout(bootTimeout);
+                  setUser(hydratedUser);
+                  setLoading(false);
+                  return;
+                }
+              }
+            } catch {}
+          }
+
           if (setErr) {
             toast.error("Google sign-in session error", {
               description: setErr.message,

@@ -30,18 +30,38 @@ export const INITIAL_AUTH_CALLBACK = {
   ),
 };
 
-// Custom resilient fetch with 12s timeout so slow mobile/cold Supabase auth exchanges never abort early
+// Custom resilient fetch with 15s timeout + automatic retry on transient mobile network / Cloudflare "Failed to fetch" drops
 const resilientFetch: typeof fetch = async (input, init) => {
-  const controller = new AbortController();
-  const timeoutId = setTimeout(() => controller.abort(), 12000);
-  try {
-    return await fetch(input, {
-      ...init,
-      signal: init?.signal || controller.signal,
-    });
-  } finally {
-    clearTimeout(timeoutId);
+  const maxAttempts = 3;
+  let lastError: unknown;
+
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 15000);
+    try {
+      const response = await fetch(input, {
+        ...init,
+        signal: init?.signal || controller.signal,
+      });
+      clearTimeout(timeoutId);
+      return response;
+    } catch (err: any) {
+      clearTimeout(timeoutId);
+      lastError = err;
+      const msg = String(err?.message || err || '').toLowerCase();
+      const isRetryable =
+        msg.includes('failed to fetch') ||
+        msg.includes('network') ||
+        msg.includes('load failed') ||
+        msg.includes('abort');
+      if (!isRetryable || attempt === maxAttempts || init?.signal?.aborted) {
+        throw err;
+      }
+      await new Promise((r) => setTimeout(r, attempt * 450));
+    }
   }
+
+  throw lastError;
 };
 
 // Create a singleton Supabase client for the frontend
