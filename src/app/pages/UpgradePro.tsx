@@ -36,9 +36,12 @@ import {
   PlanTier,
   getSubscriptionStatus,
   setSubscriptionStatus,
+  fetchVerifiedSubscription,
+  isPaymentSandboxMode,
 } from "../../lib/payment";
 import { executePurchase, restorePurchases } from "../../lib/iap";
 import { useUser } from "../contexts/UserContext";
+import { useAuth } from "../contexts/AuthContext";
 import { toast } from "sonner";
 import { triggerConfetti, triggerHaptic } from "../utils/celebration";
 import { Button } from "../components/ui/button";
@@ -46,7 +49,11 @@ import Mascot from "../components/Mascot";
 
 export default function UpgradePro() {
   const navigate = useNavigate();
+  const { user } = useAuth();
   const { profile, updateProfile, refreshProfile } = useUser();
+  const isStripeSuccessReturn =
+    typeof window !== "undefined" && window.location.pathname.includes("/upgrade/success");
+  const isSandboxMode = isPaymentSandboxMode();
   const [currency, setCurrency] = useState<CurrencyCode>("NGN");
   const [cycle, setCycle] = useState<BillingCycle>("annual");
   const [targetAudience, setTargetAudience] = useState<"consumer" | "b2b">("consumer");
@@ -57,21 +64,45 @@ export default function UpgradePro() {
   const [activePreviewTab, setActivePreviewTab] = useState<"whatsapp" | "doctor" | "fixplate" | "cgm">("whatsapp");
   const [openFaq, setOpenFaq] = useState<number | null>(0);
 
-  // Sync state if profile changes
+  // Sync authoritative server subscription on mount & when returning from Stripe Checkout (/upgrade/success)
   useEffect(() => {
-    const sub = getSubscriptionStatus(profile?.id);
-    setCurrentSub(sub);
-  }, [profile?.id, profile?.plan, profile?.isPro]);
+    const uid = user?.id || profile?.id;
+    setCurrentSub(getSubscriptionStatus(uid));
+    if (user?.id) {
+      fetchVerifiedSubscription(user.id).then((verified) => {
+        setCurrentSub(verified);
+        if (isStripeSuccessReturn) {
+          refreshProfile?.();
+          if (verified.isPro) {
+            triggerHaptic("milestone");
+            triggerConfetti("fireworks");
+            toast.success("🎉 Subscription verified & activated! Welcome to MealOptimiza PRO!");
+          } else {
+            toast.info("Payment received! Finalizing activation with Stripe—tap Restore in a few seconds if needed.");
+          }
+        }
+      });
+    } else if (isStripeSuccessReturn) {
+      toast.info("Payment received! Please sign in to activate your PRO subscription across devices.");
+    }
+  }, [user?.id, profile?.id, isStripeSuccessReturn]);
 
   const activePlanId: PlanTier = currentSub.plan || (profile?.plan as PlanTier) || "free";
 
   const handleSelectPlan = async (plan: PlanTier) => {
     if (plan === "free") {
-      setSubscriptionStatus("free", 0, profile?.id);
+      setSubscriptionStatus("free", 0, user?.id || profile?.id, true);
       updateProfile?.({ plan: "free", isPro: false });
-      setCurrentSub({ isPro: false, plan: "free" });
+      setCurrentSub({ isPro: false, plan: "free", verifiedByServer: true });
       triggerHaptic("light");
       toast.success("Switched to Starter (Free) Plan");
+      return;
+    }
+
+    // Require real authenticated account before paid checkout so subscription is permanently tied to user
+    if (!user?.id) {
+      toast.info("Create a free account or sign in first so your PRO plan syncs across all your devices.");
+      navigate("/login");
       return;
     }
 
@@ -83,12 +114,12 @@ export default function UpgradePro() {
         plan,
         currency,
         cycle,
-        userEmail: profile?.email,
-        userId: profile?.id,
-        onSuccess: () => {
-          setSubscriptionStatus(plan, cycle === "annual" ? 12 : 1, profile?.id);
-          updateProfile?.({ plan, isPro: true });
-          setCurrentSub(getSubscriptionStatus(profile?.id));
+        userEmail: user.email || profile?.email,
+        userId: user.id,
+        onSuccess: async () => {
+          const verified = await fetchVerifiedSubscription(user.id);
+          await refreshProfile?.();
+          setCurrentSub(verified);
           triggerHaptic("milestone");
           triggerConfetti("fireworks");
           toast.success(

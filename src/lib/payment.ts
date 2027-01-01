@@ -1,7 +1,10 @@
+import { supabase, getAccessToken } from "./supabase";
+import { projectId } from "/utils/supabase/info";
+
 /**
  * STRIPE SUBSCRIPTION PAYMENT LINKS CONFIGURATION
- * Create these links in your Stripe Dashboard (Products -> Payment Links)
- * and set them in your Vercel Environment Variables or paste them below!
+ * Set live URLs via Vercel/Netlify env vars (VITE_STRIPE_*_URL).
+ * Fallback links below are Stripe Sandbox test links until live links are configured.
  */
 export const STRIPE_PAYMENT_LINKS = {
   pro: {
@@ -18,9 +21,26 @@ export const STRIPE_PAYMENT_LINKS = {
   },
 };
 
+export function isPaymentSandboxMode(): boolean {
+  const paystackKey = (import.meta as any).env?.VITE_PAYSTACK_PUBLIC_KEY || "";
+  const stripePro = STRIPE_PAYMENT_LINKS.pro.monthly;
+  return stripePro.includes("/test_") || !paystackKey.startsWith("pk_live_");
+}
+
+function isPaidTier(plan?: string | null): plan is Exclude<PlanTier, "free"> {
+  return plan === "pro" || plan === "family" || plan === "enterprise";
+}
+
+function isNotExpired(expiresAt?: string | null): boolean {
+  if (!expiresAt) return true;
+  const parsed = Date.parse(expiresAt);
+  if (Number.isNaN(parsed)) return false;
+  return parsed > Date.now();
+}
+
 /**
- * payment.ts - Multi-Currency Payment Architecture & Subscription Verification
- * Supports Paystack (NGN / GHS) and Stripe (USD / GBP) with server verification
+ * payment.ts - Multi-Currency Payment Architecture & Server-Verified Entitlements
+ * Supports Paystack (NGN / GHS) and Stripe (USD / GBP) with Supabase server verification.
  */
 
 export type CurrencyCode = "USD" | "GBP" | "NGN";
@@ -122,85 +142,110 @@ export const SUBSCRIPTION_PLANS: PlanPricing[] = [
   },
 ];
 
-export function getSubscriptionStatus(userId?: string): { isPro: boolean; plan: PlanTier; expiresAt?: string } {
-  try {
-    if (userId) {
-      const userSaved = localStorage.getItem(`user_subscription_status_${userId}`);
-      if (userSaved) {
-        const parsed = JSON.parse(userSaved);
-        const isPro = parsed.plan === "pro" || parsed.plan === "family";
-        return { isPro, plan: (parsed.plan as PlanTier) || "free", expiresAt: parsed.expiresAt };
-      }
-      const userProfile = localStorage.getItem(`user-profile-${userId}`);
-      if (userProfile) {
-        const p = JSON.parse(userProfile);
-        const isPro = p.plan === "pro" || p.plan === "family";
-        return { isPro, plan: (p.plan as PlanTier) || "free", expiresAt: p.subscriptionExpiresAt };
-      }
-    }
-
-    const saved = localStorage.getItem("user_subscription_status");
-    if (saved) {
-      const parsed = JSON.parse(saved);
-      const isPro = parsed.plan === "pro" || parsed.plan === "family";
-      return {
-        isPro,
-        plan: (parsed.plan as PlanTier) || "free",
-        expiresAt: parsed.expiresAt,
-      };
-    }
-
-    const lastActive = localStorage.getItem("mealoptimizer_last_active_profile");
-    if (lastActive) {
-      const p = JSON.parse(lastActive);
-      const isPro = p.plan === "pro" || p.plan === "family";
-      return { isPro, plan: (p.plan as PlanTier) || "free", expiresAt: p.subscriptionExpiresAt };
-    }
-  } catch {
-    /* fallback to free */
-  }
-  return { isPro: false, plan: "free" };
+export interface VerifiedSubscription {
+  isPro: boolean;
+  plan: PlanTier;
+  expiresAt?: string;
+  verifiedByServer?: boolean;
 }
 
 /**
- * Saves subscription status with duration lock
+ * Synchronous read-through cache for immediate UI render.
+ * Enforces expiry checks and purges legacy insecure `mealoptimizer_pro_unlocked` keys.
+ * Authoritative entitlement MUST come from `fetchVerifiedSubscription(userId)`.
  */
-export function setSubscriptionStatus(plan: PlanTier, durationMonths = 1, userId?: string): void {
-  const expiry = new Date();
-  expiry.setMonth(expiry.getMonth() + durationMonths);
-  const data = {
-    plan,
-    isPro: plan !== "free",
-    activatedAt: new Date().toISOString(),
-    expiresAt: plan === "free" ? undefined : expiry.toISOString(),
-  };
+export function getSubscriptionStatus(userId?: string): VerifiedSubscription {
+  try {
+    // Purge legacy insecure client-side unlock bypass flag if present
+    localStorage.removeItem("mealoptimizer_pro_unlocked");
+
+    const readCached = (raw: string | null): VerifiedSubscription | null => {
+      if (!raw) return null;
+      const parsed = JSON.parse(raw);
+      const plan: PlanTier = isPaidTier(parsed?.plan) ? parsed.plan : "free";
+      const expiresAt: string | undefined = parsed?.expiresAt || parsed?.subscriptionExpiresAt;
+      const active = isPaidTier(plan) && isNotExpired(expiresAt) && parsed?.verifiedByServer === true;
+      return {
+        isPro: active,
+        plan: active ? plan : "free",
+        expiresAt: active ? expiresAt : undefined,
+        verifiedByServer: Boolean(parsed?.verifiedByServer),
+      };
+    };
+
+    if (userId && userId !== "guest-user") {
+      const userHit = readCached(localStorage.getItem(`user_subscription_status_${userId}`));
+      if (userHit) return userHit;
+    }
+
+    const globalHit = readCached(localStorage.getItem("user_subscription_status"));
+    if (globalHit) return globalHit;
+  } catch {
+    /* fallback to free */
+  }
+  return { isPro: false, plan: "free", verifiedByServer: false };
+}
+
+/**
+ * Authoritative server-side entitlement check against Supabase `public.subscriptions`.
+ * Client-side localStorage can NEVER elevate a free or expired account to PRO.
+ */
+export async function fetchVerifiedSubscription(userId?: string): Promise<VerifiedSubscription> {
+  if (!userId || userId === "guest-user") {
+    return { isPro: false, plan: "free", verifiedByServer: true };
+  }
 
   try {
-    localStorage.setItem("user_subscription_status", JSON.stringify(data));
+    const { data, error } = await supabase
+      .from("subscriptions")
+      .select("plan, status, expires_at")
+      .eq("user_id", userId)
+      .eq("status", "active")
+      .order("expires_at", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+
+    if (error) {
+      // Table may not be migrated yet — fall back gracefully without granting unverified PRO
+      return getSubscriptionStatus(userId);
+    }
+
+    if (data && isPaidTier(data.plan) && isNotExpired(data.expires_at)) {
+      const verified: VerifiedSubscription = {
+        isPro: true,
+        plan: data.plan,
+        expiresAt: data.expires_at || undefined,
+        verifiedByServer: true,
+      };
+      cacheVerifiedSubscription(verified, userId);
+      return verified;
+    }
+
+    // Server confirmed no active subscription -> lock local cache to free
+    const freeState: VerifiedSubscription = { isPro: false, plan: "free", verifiedByServer: true };
+    cacheVerifiedSubscription(freeState, userId);
+    return freeState;
+  } catch {
+    return getSubscriptionStatus(userId);
+  }
+}
+
+/**
+ * Stores a server-verified subscription snapshot in read-through cache.
+ */
+function cacheVerifiedSubscription(sub: VerifiedSubscription, userId?: string): void {
+  const data = {
+    plan: sub.plan,
+    isPro: sub.isPro,
+    expiresAt: sub.expiresAt,
+    verifiedByServer: Boolean(sub.verifiedByServer),
+    syncedAt: new Date().toISOString(),
+  };
+  try {
     localStorage.removeItem("mealoptimizer_pro_unlocked");
-    if (plan !== "free") {
-      localStorage.setItem("mealoptimizer_pro_unlocked", "true");
-    }
-
-    if (userId) {
+    localStorage.setItem("user_subscription_status", JSON.stringify(data));
+    if (userId && userId !== "guest-user") {
       localStorage.setItem(`user_subscription_status_${userId}`, JSON.stringify(data));
-      const userProfRaw = localStorage.getItem(`user-profile-${userId}`);
-      if (userProfRaw) {
-        const prof = JSON.parse(userProfRaw);
-        prof.plan = plan;
-        prof.isPro = plan !== "free";
-        prof.subscriptionExpiresAt = data.expiresAt;
-        localStorage.setItem(`user-profile-${userId}`, JSON.stringify(prof));
-      }
-    }
-
-    const lastActive = localStorage.getItem("mealoptimizer_last_active_profile");
-    if (lastActive) {
-      const prof = JSON.parse(lastActive);
-      prof.plan = plan;
-      prof.isPro = plan !== "free";
-      prof.subscriptionExpiresAt = data.expiresAt;
-      localStorage.setItem("mealoptimizer_last_active_profile", JSON.stringify(prof));
     }
   } catch {
     /* ignore */
@@ -208,14 +253,82 @@ export function setSubscriptionStatus(plan: PlanTier, durationMonths = 1, userId
 }
 
 /**
- * Syncs subscription from the user's backend profile into local storage
+ * Updates cached subscription state (used after server verification or native IAP receipt check).
+ */
+export function setSubscriptionStatus(
+  plan: PlanTier,
+  durationMonths = 1,
+  userId?: string,
+  verifiedByServer = false
+): void {
+  const expiry = new Date();
+  expiry.setMonth(expiry.getMonth() + durationMonths);
+  const sub: VerifiedSubscription = {
+    plan: verifiedByServer && isPaidTier(plan) ? plan : "free",
+    isPro: verifiedByServer && isPaidTier(plan),
+    expiresAt: verifiedByServer && isPaidTier(plan) ? expiry.toISOString() : undefined,
+    verifiedByServer,
+  };
+  cacheVerifiedSubscription(sub, userId);
+}
+
+/**
+ * Syncs subscription from the user's backend profile into local read-through cache.
  */
 export function syncSubscriptionFromProfile(profile: any, userId?: string): boolean {
   if (!profile) return false;
-  const isPro = profile.plan === "pro" || profile.plan === "family" || profile.isPro === true;
-  const plan: PlanTier = isPro ? (profile.plan === "family" ? "family" : "pro") : "free";
-  setSubscriptionStatus(plan, isPro ? 12 : 0, userId || profile.id);
+  const plan: PlanTier = isPaidTier(profile.plan) ? profile.plan : "free";
+  const expiresAt = profile.subscriptionExpiresAt || profile.subscription_expires_at;
+  const isPro = isPaidTier(plan) && isNotExpired(expiresAt) && Boolean(profile.isPro || isPaidTier(profile.plan));
+  cacheVerifiedSubscription(
+    {
+      isPro,
+      plan: isPro ? plan : "free",
+      expiresAt: isPro ? expiresAt : undefined,
+      verifiedByServer: true,
+    },
+    userId || profile.id
+  );
   return isPro;
+}
+
+/**
+ * Server-to-server Paystack reference verification via Supabase Edge Function.
+ */
+export async function verifyPaystackTransaction(
+  reference: string,
+  plan: PlanTier,
+  cycle: BillingCycle
+): Promise<VerifiedSubscription> {
+  const token = await getAccessToken();
+  if (!token) {
+    throw new Error("Please sign in to verify your payment.");
+  }
+
+  const verifyUrl = `https://${projectId}.supabase.co/functions/v1/billing-webhook?action=verify-paystack`;
+  const resp = await fetch(verifyUrl, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${token}`,
+    },
+    body: JSON.stringify({ reference, plan, cycle }),
+  });
+
+  if (!resp.ok) {
+    const errText = await resp.text().catch(() => "");
+    throw new Error(errText || "Server payment verification failed. Please contact support with your receipt.");
+  }
+
+  const result = await resp.json();
+  const verified: VerifiedSubscription = {
+    isPro: Boolean(result?.isPro && isPaidTier(result?.plan)),
+    plan: isPaidTier(result?.plan) ? result.plan : "free",
+    expiresAt: result?.expiresAt,
+    verifiedByServer: true,
+  };
+  cacheVerifiedSubscription(verified, result?.userId);
+  return verified;
 }
 
 /**
@@ -237,13 +350,14 @@ function loadPaystackScript(): Promise<boolean> {
 }
 
 /**
- * Initiates payment via Paystack Pop (NGN/GHS) or Stripe Session (USD/GBP)
+ * Initiates payment via Paystack Pop (NGN/GHS) or Stripe Session (USD/GBP).
+ * Enforces authenticated user identity and server-side receipt verification.
  */
 export async function processPayment({
   plan,
   currency,
   cycle,
-  userEmail = "user@mealoptimizer.app",
+  userEmail = "",
   userId,
   onSuccess,
   onCancel,
@@ -261,12 +375,17 @@ export async function processPayment({
   const targetPlan = SUBSCRIPTION_PLANS.find((p) => p.id === plan);
   if (!targetPlan || plan === "free") return;
 
+  // Prevent orphaned payments on guest/anonymous sessions
+  if (!userId || userId === "guest-user" || userId === "anonymous") {
+    const authErr = new Error("AUTH_REQUIRED: Please sign in or create a free account before upgrading so your plan stays synced.");
+    onError?.(authErr);
+    throw authErr;
+  }
+
   const price = targetPlan.prices[currency][cycle];
   const paystackKey =
     (import.meta as any).env?.VITE_PAYSTACK_PUBLIC_KEY ||
     "pk_test_ee87c46323a030f22ed20933cb3de9a077978f64";
-
-  console.log(`[Payment] Initializing checkout for ${plan} (${currency} ${price})`);
 
   // =========================================================================
   // 1. STRIPE SUBSCRIPTION CHECKOUT (USD, GBP, EUR, CAD)
@@ -276,16 +395,11 @@ export async function processPayment({
     const targetStripeUrl = planLinks ? planLinks[cycle] : null;
 
     if (targetStripeUrl && !targetStripeUrl.includes("placeholder")) {
-      // Append user metadata & prefill email to Stripe Payment Link
       const checkoutUrl = new URL(targetStripeUrl);
-      if (userEmail && userEmail !== "user@mealoptimizer.app") {
+      if (userEmail && !userEmail.endsWith("@mealoptimizer.app")) {
         checkoutUrl.searchParams.set("prefilled_email", userEmail);
       }
-      if (userId) {
-        checkoutUrl.searchParams.set("client_reference_id", userId);
-      }
-
-      console.log(`[Stripe] Redirecting to Stripe Checkout for ${plan} (${cycle}):`, checkoutUrl.toString());
+      checkoutUrl.searchParams.set("client_reference_id", userId);
       window.location.href = checkoutUrl.toString();
       return;
     }
@@ -300,23 +414,38 @@ export async function processPayment({
     if (isScriptLoaded && (window as any).PaystackPop && paystackKey && !paystackKey.includes("placeholder")) {
       const handler = (window as any).PaystackPop.setup({
         key: paystackKey,
-        email: userEmail,
-        amount: Math.round(price * 100), // amount in lowest unit (kobo)
+        email: userEmail || "member@mealoptimiza.com",
+        amount: Math.round(price * 100), // amount in kobo
         currency: "NGN",
         metadata: {
+          user_id: userId,
+          plan_id: plan,
+          cycle,
           custom_fields: [
-            { display_name: "User ID", variable_name: "user_id", value: userId || "anonymous" },
+            { display_name: "User ID", variable_name: "user_id", value: userId },
             { display_name: "Plan Tier", variable_name: "plan_id", value: plan },
             { display_name: "Billing Cycle", variable_name: "cycle", value: cycle },
           ],
         },
         callback: (response: { reference: string }) => {
-          console.log("[Paystack] Payment successful, reference:", response.reference);
-          setSubscriptionStatus(plan, cycle === "annual" ? 12 : 1, userId);
-          onSuccess();
+          // Verify transaction server-to-server before granting PRO entitlement
+          verifyPaystackTransaction(response.reference, plan, cycle)
+            .then((verified) => {
+              if (verified.isPro) {
+                onSuccess();
+              } else {
+                onError?.(new Error("Payment received — activating your subscription shortly."));
+              }
+            })
+            .catch((err) => {
+              onError?.(
+                err instanceof Error
+                  ? err
+                  : new Error("Payment captured; awaiting server verification. Tap Restore in a moment.")
+              );
+            });
         },
         onClose: () => {
-          console.log("[Paystack] Checkout closed");
           onCancel?.();
         },
       });
@@ -326,9 +455,7 @@ export async function processPayment({
     }
   }
 
-  // Secure payment failure handling - eliminate client-side bypass
   const gatewayErrMsg = "Payment gateway is currently awaiting live provider activation. Please try again shortly.";
-  console.warn("[Payment Error]", gatewayErrMsg);
   onError?.(new Error(gatewayErrMsg));
   throw new Error(gatewayErrMsg);
 }

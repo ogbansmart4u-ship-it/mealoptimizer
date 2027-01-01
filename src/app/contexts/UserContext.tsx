@@ -6,8 +6,54 @@ import React, {
   ReactNode,
 } from "react";
 import { getUserProfile, updateUserProfile } from "../../lib/api";
-import { syncSubscriptionFromProfile, getSubscriptionStatus } from "../../lib/payment";
+import { syncSubscriptionFromProfile, getSubscriptionStatus, fetchVerifiedSubscription } from "../../lib/payment";
+import { setSecureItem, getSecureItem } from "../../utils/secureStorage";
 import { useAuth } from "./AuthContext";
+
+// Sensitive Personal Health Record (PHR) fields stored encrypted via AES-GCM 256-bit Web Crypto
+type EncryptedPHR = Pick<
+  UserProfile,
+  | "age"
+  | "bmi"
+  | "weight"
+  | "height"
+  | "bloodPressure"
+  | "systolic"
+  | "diastolic"
+  | "targetWeight"
+  | "medicalCondition"
+  | "medications"
+  | "allergies"
+>;
+
+function stripSensitivePHR(p: UserProfile): Partial<UserProfile> {
+  const {
+    bloodPressure: _bp,
+    systolic: _sys,
+    diastolic: _dia,
+    medicalCondition: _mc,
+    medications: _meds,
+    allergies: _alg,
+    ...safePublic
+  } = p;
+  return safePublic;
+}
+
+function extractSensitivePHR(p: Partial<UserProfile>): Partial<EncryptedPHR> {
+  return {
+    age: p.age,
+    bmi: p.bmi,
+    weight: p.weight,
+    height: p.height,
+    bloodPressure: p.bloodPressure,
+    systolic: p.systolic,
+    diastolic: p.diastolic,
+    targetWeight: p.targetWeight,
+    medicalCondition: p.medicalCondition,
+    medications: p.medications,
+    allergies: p.allergies,
+  };
+}
 
 export type UserProfile = {
   id: string;
@@ -53,8 +99,8 @@ const UserContext = createContext<UserContextType | undefined>(
 
 const DEFAULT_GUEST_PROFILE: UserProfile = {
   id: "guest-user",
-  email: "user@mealoptimizer.app",
-  name: "Frank Ogban",
+  email: "guest@mealoptimiza.com",
+  name: "Friend",
   age: 28,
   gender: "male",
   weight: "74",
@@ -117,26 +163,44 @@ export function UserProvider({
       setIsFetching(true);
       setLoading(true);
 
-      // 1. Read local cached profile first so we never drop biodata
+      // 1. Read local cached metadata + AES-GCM encrypted PHR so we never drop biodata or leave medical records in cleartext
       let localCached: any = {};
       try {
         const storedProfileRaw = localStorage.getItem("user-profile-" + activeUid) || localStorage.getItem("mealoptimizer_last_active_profile");
         if (storedProfileRaw) localCached = JSON.parse(storedProfileRaw);
+        const encryptedPhr = await getSecureItem<Partial<EncryptedPHR>>(`phr_${activeUid}`, activeUid);
+        if (encryptedPhr) {
+          localCached = { ...localCached, ...encryptedPhr };
+        }
       } catch {
         /* ignore */
       }
 
-      // 2. If user is authenticated, retrieve cloud data
+      // 2. If user is authenticated, retrieve authoritative cloud profile + server-verified subscription
       if (user) {
         try {
-          const profileData = await getUserProfile();
+          const [profileData, serverSub] = await Promise.all([
+            getUserProfile(),
+            fetchVerifiedSubscription(user.id),
+          ]);
           const savedPic = readSavedPicture(user.id);
-          const currentSub = getSubscriptionStatus(user.id);
+          // Server-first entitlement: NEVER allow unverified localStorage to elevate a free user to PRO
+          const serverPlan =
+            serverSub.isPro
+              ? serverSub.plan
+              : (profileData?.plan === "pro" || profileData?.plan === "family" ? profileData.plan : "free");
           const resolvedPlan: "free" | "pro" | "family" =
-            currentSub.plan === "free"
-              ? "free"
-              : (currentSub.plan || profileData?.plan || localCached.plan || "free");
-          const resolvedIsPro = resolvedPlan === "pro" || resolvedPlan === "family";
+            serverPlan === "family" ? "family" : serverPlan === "pro" || serverPlan === "enterprise" ? "pro" : "free";
+          const resolvedIsPro = serverSub.isPro || resolvedPlan === "pro" || resolvedPlan === "family";
+          syncSubscriptionFromProfile(
+            {
+              id: user.id,
+              plan: resolvedPlan,
+              isPro: resolvedIsPro,
+              subscriptionExpiresAt: serverSub.expiresAt || profileData?.subscriptionExpiresAt,
+            },
+            user.id
+          );
 
           // Extract auth metadata
           const authMeta = user.user_metadata || {};
@@ -160,7 +224,7 @@ export function UserProvider({
             ...profileData,
             ...authMeta,
             id: user.id,
-            email: user.email || profileData?.email || localCached.email || "user@mealoptimizer.app",
+            email: user.email || profileData?.email || localCached.email || "member@mealoptimiza.com",
             name: resolvedName,
             age: Number(resolvedAge) || 28,
             weight: String(resolvedWeight),
@@ -175,14 +239,17 @@ export function UserProvider({
             profilePicture: resolvedPic,
             plan: resolvedPlan,
             isPro: resolvedIsPro,
-            subscriptionExpiresAt: profileData?.subscriptionExpiresAt || localCached.subscriptionExpiresAt || currentSub.expiresAt,
+            subscriptionExpiresAt: serverSub.expiresAt || profileData?.subscriptionExpiresAt,
           };
 
           setProfile(merged);
 
+          // Store sensitive medical data encrypted via AES-GCM; keep only non-sensitive display cache in plain localStorage
+          await setSecureItem(`phr_${user.id}`, extractSensitivePHR(merged), user.id);
           try {
-            localStorage.setItem("user-profile-" + user.id, JSON.stringify(merged));
-            localStorage.setItem("mealoptimizer_last_active_profile", JSON.stringify(merged));
+            const safeCache = stripSensitivePHR(merged);
+            localStorage.setItem("user-profile-" + user.id, JSON.stringify(safeCache));
+            localStorage.setItem("mealoptimizer_last_active_profile", JSON.stringify(safeCache));
             if (merged.profilePicture) {
               localStorage.setItem("profile-picture-" + user.id, merged.profilePicture);
             }
@@ -192,7 +259,7 @@ export function UserProvider({
           setIsFetching(false);
           return;
         } catch (apiError: any) {
-          console.warn("⚠️ Backend API unavailable, using local cache:", apiError.message);
+          console.warn("⚠️ Backend API unavailable, using encrypted local cache:", apiError.message);
         }
       }
 
@@ -264,27 +331,32 @@ export function UserProvider({
     refreshProfile();
   }, [user?.id]);
 
-  // Update profile locally and lock in permanently to cloud
+  // Update profile locally (encrypted PHR at rest) and sync safe fields to cloud
   const updateProfile = (updates: Partial<UserProfile>) => {
     const base = profile || DEFAULT_GUEST_PROFILE;
     const updatedProfile = { ...base, ...updates };
     setProfile(updatedProfile);
-    syncSubscriptionFromProfile(updatedProfile);
 
     const activeUid = user?.id || "guest-user";
+    setSecureItem(`phr_${activeUid}`, extractSensitivePHR(updatedProfile), activeUid).catch(() => {});
+
     try {
-      localStorage.setItem("user-profile-" + activeUid, JSON.stringify(updatedProfile));
-      localStorage.setItem("mealoptimizer_last_active_profile", JSON.stringify(updatedProfile));
+      const safeCache = stripSensitivePHR(updatedProfile);
+      localStorage.setItem("user-profile-" + activeUid, JSON.stringify(safeCache));
+      localStorage.setItem("mealoptimizer_last_active_profile", JSON.stringify(safeCache));
       if (updates.profilePicture) {
         localStorage.setItem("profile-picture-" + activeUid, updates.profilePicture);
       }
     } catch {}
 
-    // Auto-sync to Supabase cloud if user is logged in
+    // Auto-sync to Supabase cloud if user is logged in (strip billing fields so clients cannot self-escalate PRO)
     if (user?.id) {
-      updateUserProfile(updates).catch((err) => {
-        console.warn("Background cloud profile sync deferred:", err);
-      });
+      const { plan: _p, isPro: _ip, subscriptionExpiresAt: _exp, ...safeCloudUpdates } = updates;
+      if (Object.keys(safeCloudUpdates).length > 0) {
+        updateUserProfile(safeCloudUpdates).catch((err) => {
+          console.warn("Background cloud profile sync deferred:", err);
+        });
+      }
     }
   };
 

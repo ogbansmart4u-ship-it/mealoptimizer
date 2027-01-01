@@ -4,7 +4,7 @@
  */
 
 import { isCapacitorNative, isIOS, isAndroid } from './platform';
-import { PlanTier, BillingCycle, CurrencyCode, processPayment, setSubscriptionStatus } from './payment';
+import { PlanTier, BillingCycle, CurrencyCode, processPayment, setSubscriptionStatus, fetchVerifiedSubscription } from './payment';
 import { toast } from 'sonner';
 
 // Standardized Store Product Identifiers (SKUs)
@@ -56,7 +56,7 @@ export async function executePurchase(options: PurchaseOptions): Promise<void> {
         const purchaseResult = await purchasesPlugin.purchaseProduct({ productId });
         
         if (purchaseResult?.customerInfo?.entitlements?.active?.pro || purchaseResult?.customerInfo?.entitlements?.active?.family) {
-          setSubscriptionStatus(plan, cycle === 'annual' ? 12 : 1, userId);
+          setSubscriptionStatus(plan, cycle === 'annual' ? 12 : 1, userId, true);
           onSuccess?.();
           return;
         }
@@ -80,7 +80,6 @@ export async function executePurchase(options: PurchaseOptions): Promise<void> {
       userEmail,
       userId,
       onSuccess: () => {
-        setSubscriptionStatus(plan, cycle === 'annual' ? 12 : 1, userId);
         onSuccess?.();
       },
       onError: (err) => {
@@ -104,11 +103,11 @@ export async function restorePurchases(userId?: string): Promise<{ success: bool
         const activeEntitlements = customerInfo?.entitlements?.active || {};
         
         if (activeEntitlements.family) {
-          setSubscriptionStatus('family', 12, userId);
+          setSubscriptionStatus('family', 12, userId, true);
           return { success: true, plan: 'family' };
         }
         if (activeEntitlements.pro) {
-          setSubscriptionStatus('pro', 12, userId);
+          setSubscriptionStatus('pro', 12, userId, true);
           return { success: true, plan: 'pro' };
         }
       }
@@ -118,6 +117,12 @@ export async function restorePurchases(userId?: string): Promise<{ success: bool
     return { success: false, plan: 'free' };
   }
 
-  // Web restoration: accounts are authenticated and verified via backend login
+  // Web restoration: query authoritative Supabase subscriptions table
+  if (userId && userId !== 'guest-user') {
+    const verified = await fetchVerifiedSubscription(userId);
+    if (verified.isPro && verified.plan !== 'free') {
+      return { success: true, plan: verified.plan };
+    }
+  }
   return { success: false, plan: 'free' };
 }

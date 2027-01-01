@@ -334,6 +334,10 @@ export const router = createBrowserRouter([
     element: <UpgradePro />,
   },
   {
+    path: "/upgrade/success",
+    element: <UpgradePro />,
+  },
+  {
     path: "/health-report",
     element: (
       <ProtectedRoute>
