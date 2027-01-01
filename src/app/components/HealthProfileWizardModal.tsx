@@ -270,22 +270,18 @@ export default function HealthProfileWizardModal({
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && handleDismiss()}>
       <DialogContent className="max-w-lg p-5 sm:p-7 rounded-3xl max-h-[92vh] overflow-y-auto bg-white dark:bg-zinc-900 border border-teal-100 dark:border-zinc-800 shadow-2xl">
-        {/* Step Indicator Header with Animated 3D Avo Scribe */}
-        <div className="flex items-center justify-between border-b border-teal-100/60 dark:border-zinc-800 pb-3.5 mb-4">
-          <div className="flex items-center gap-3.5">
-            <div className="relative shrink-0">
-              <Mascot gesture={activeGesture || "writing"} size={52} className="shrink-0 drop-shadow-md" alt="Avo Scribe taking clinical notes" />
-              <span className="absolute -bottom-1 -right-1 bg-amber-400 text-stone-950 text-[9px] font-black px-1.5 py-0.5 rounded-full shadow-xs border border-white dark:border-stone-900">
-                ✍️ Scribe
-              </span>
+        {/* Step Indicator Header */}
+        <DialogTitle className="sr-only">Health Profile Calibration</DialogTitle>
+        <DialogDescription className="sr-only">Quick optional questions to tailor your MealOptimiza recommendations</DialogDescription>
+        <div className="flex items-center justify-between border-b border-teal-100/60 dark:border-zinc-800 pb-3.5 mb-4 pr-7">
+          <div className="flex items-center gap-3">
+            <div className="shrink-0">
+              <Mascot gesture={activeGesture || "writing"} size={48} className="shrink-0 drop-shadow-md" alt="MealOptimiza Guide" />
             </div>
             <div>
               <div className="flex items-center gap-1.5 mb-0.5">
-                <span className="text-[9.5px] uppercase font-black tracking-wider bg-teal-50 text-[#1f7a8c] dark:bg-teal-950/70 dark:text-teal-300 px-2 py-0.2 rounded-full border border-teal-200 dark:border-teal-800">
+                <span className="text-[9.5px] uppercase font-black tracking-wider bg-teal-50 text-[#1f7a8c] dark:bg-teal-950/70 dark:text-teal-300 px-2 py-0.5 rounded-full border border-teal-200 dark:border-teal-800">
                   Question {step} of 6
-                </span>
-                <span className="text-[10px] text-amber-600 dark:text-amber-400 font-bold flex items-center gap-0.5">
-                  ✍️ Avo Scribe
                 </span>
               </div>
               <h3 className="text-sm sm:text-base font-black text-zinc-900 dark:text-zinc-100 leading-tight">
@@ -647,13 +643,19 @@ export default function HealthProfileWizardModal({
         <div className="flex items-center justify-between gap-3 pt-4 border-t border-zinc-100 dark:border-zinc-800 mt-3">
           {step === 1 ? (
             <button
-              onClick={handleDismiss}
-              className="p-2 text-zinc-500 dark:text-zinc-400 hover:text-zinc-800 dark:hover:text-zinc-200 text-xs font-semibold hover:underline cursor-pointer"
+              type="button"
+              onClick={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                handleDismiss();
+              }}
+              className="px-3 py-2 text-zinc-500 dark:text-zinc-400 hover:text-zinc-800 dark:hover:text-zinc-200 text-xs font-semibold hover:underline cursor-pointer rounded-xl"
             >
               Skip for now
             </button>
           ) : (
             <button
+              type="button"
               onClick={() => {
                 try {
                   triggerHaptic("light");

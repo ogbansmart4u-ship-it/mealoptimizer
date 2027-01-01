@@ -262,10 +262,10 @@ export default function Login() {
           </div>
 
           {/* Dynamic Headline Based on Mode */}
-          <h1 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight leading-tight">
+          <h1 className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white tracking-tight leading-tight">
             {authMode === "signup" ? "Start Your Health Journey 🥑" : "Welcome Back! 👋"}
           </h1>
-          <p className="text-xs sm:text-sm text-slate-600 font-medium mt-1 max-w-xs">
+          <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 font-medium mt-1 max-w-xs">
             {authMode === "signup"
               ? "Enjoy delicious African meals with personalized blood sugar & blood pressure balance"
               : "Sign in to continue your healthy food diary & daily tips"}
@@ -464,11 +464,11 @@ export default function Login() {
                   />
                   <label htmlFor="terms" className="text-[11px] text-slate-600 dark:text-slate-400 leading-tight">
                     I agree to the{" "}
-                    <Link to="/terms" target="_blank" className="text-[#1f7a8c] font-bold underline">
+                    <Link to="/terms-and-conditions" target="_blank" className="text-[#1f7a8c] dark:text-teal-400 font-bold underline">
                       Terms of Service
                     </Link>{" "}
                     &amp;{" "}
-                    <Link to="/privacy" target="_blank" className="text-[#1f7a8c] font-bold underline">
+                    <Link to="/privacy-policy" target="_blank" className="text-[#1f7a8c] dark:text-teal-400 font-bold underline">
                       Privacy Policy
                     </Link>.
                   </label>

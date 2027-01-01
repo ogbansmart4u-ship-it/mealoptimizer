@@ -107,25 +107,27 @@ export default function MicronutrientShieldCard() {
     return meds.includes("metformin") || meds.includes("glucophage") || cond.includes("diabet");
   }, [profile]);
 
+  const [showScience, setShowScience] = useState(false);
+
   return (
-    <div className="bg-white dark:bg-zinc-800 rounded-3xl p-5 border border-teal-100 dark:border-zinc-700 shadow-sm space-y-4">
+    <div className="bg-white dark:bg-[#171E1B] rounded-3xl p-5 border border-stone-200/80 dark:border-white/10 shadow-xs space-y-4">
       {/* Header with Title & Region Picker */}
       <div className="flex items-start justify-between gap-3">
-        <div className="flex items-center gap-3">
-          <div className="p-2.5 bg-amber-50 dark:bg-amber-950/60 text-amber-600 rounded-2xl border border-amber-200/80">
-            <Sun size={22} className="animate-spin-slow" />
+        <div className="flex items-center gap-3 min-w-0">
+          <div className="p-2.5 bg-amber-50 dark:bg-amber-950/50 text-amber-600 dark:text-amber-400 rounded-2xl border border-amber-200/80 dark:border-amber-800/50 shrink-0">
+            <Sun size={20} />
           </div>
-          <div>
-            <div className="flex items-center gap-1.5">
-              <span className="text-[10px] uppercase font-black tracking-wider text-[#126778] dark:text-teal-300">
-                Precision Micronutrient Shield
+          <div className="min-w-0">
+            <div className="flex items-center gap-1.5 flex-wrap">
+              <span className="text-[10px] uppercase font-black tracking-wider text-[#164E3D] dark:text-emerald-400">
+                Micronutrient Shield
               </span>
-              <span className="text-[9.5px] bg-amber-100 text-amber-900 font-bold px-1.5 py-0.2 rounded-md">
-                Diaspora D3 &amp; B12
+              <span className="text-[10px] bg-amber-100 dark:bg-amber-950/70 text-amber-900 dark:text-amber-300 font-bold px-2 py-0.5 rounded-full whitespace-nowrap">
+                D3 &amp; B12
               </span>
             </div>
-            <h3 className="text-sm sm:text-base font-black text-slate-900 dark:text-white leading-tight mt-0.5">
-              Vitamin D3 &amp; B12 Melanin Bio-Shield 🧬
+            <h3 className="text-sm sm:text-base font-black text-slate-900 dark:text-white leading-snug mt-0.5">
+              Diaspora Vitamin D3 &amp; B12 Bio-Shield
             </h3>
           </div>
         </div>
@@ -133,8 +135,8 @@ export default function MicronutrientShieldCard() {
 
       {/* Region Selector Pills */}
       <div>
-        <span className="text-[10.5px] font-bold text-slate-500 dark:text-slate-400 block mb-1.5">
-          Select Your Current Living Climate / Country:
+        <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400 block mb-1.5">
+          Your Living Climate:
         </span>
         <div className="flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-none text-xs">
           {(Object.keys(REGION_CLIMATE_MAP) as DiasporaClimateRegion[]).map((regKey) => {
@@ -148,10 +150,10 @@ export default function MicronutrientShieldCard() {
                   triggerHaptic("light");
                   setSelectedRegion(regKey);
                 }}
-                className={`px-3 py-1.5 rounded-xl font-bold whitespace-nowrap transition-all cursor-pointer flex items-center gap-1.5 ${
+                className={`px-3 py-1.5 rounded-xl font-bold whitespace-nowrap transition-all cursor-pointer flex items-center gap-1.5 shrink-0 ${
                   isSelected
-                    ? "bg-[#126778] text-white shadow-xs"
-                    : "bg-slate-50 dark:bg-zinc-700 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-zinc-600 hover:bg-slate-100"
+                    ? "bg-[#164E3D] text-white shadow-xs"
+                    : "bg-slate-50 dark:bg-white/5 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-white/10 hover:bg-slate-100"
                 }`}
               >
                 <span>{item.flag}</span>
@@ -162,72 +164,73 @@ export default function MicronutrientShieldCard() {
         </div>
       </div>
 
-      {/* D3 Status Box */}
-      <div className="bg-amber-50/70 dark:bg-amber-950/30 rounded-2xl p-4 border border-amber-200/80 dark:border-amber-900/60 space-y-2.5">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <Sun size={16} className="text-amber-600" />
-            <span className="text-xs font-black text-amber-950 dark:text-amber-200">
-              Vitamin D3 (25-Hydroxyvitamin D) Target: 40-60 ng/mL
+      {/* Flattened Scannable Summary Grid (No triple-nested boxes!) */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        {/* Vitamin D3 Card */}
+        <div className="bg-amber-50/60 dark:bg-amber-950/25 rounded-2xl p-3.5 border border-amber-200/70 dark:border-amber-800/40 space-y-2">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-black text-amber-950 dark:text-amber-200 flex items-center gap-1.5">
+              <Sun size={15} className="text-amber-500 shrink-0" />
+              <span>Vitamin D3 Target</span>
+            </span>
+            <span className="text-[10.5px] font-black px-2 py-0.5 rounded-full bg-amber-200/80 dark:bg-amber-900/80 text-amber-950 dark:text-amber-100 whitespace-nowrap">
+              {climateData.recommendedD3DailyIu.toLocaleString()} IU / day
             </span>
           </div>
-          <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-amber-200/80 text-amber-900 dark:bg-amber-900 dark:text-amber-100">
-            {climateData.recommendedD3DailyIu.toLocaleString()} IU / Day
-          </span>
+          <p className="text-xs text-slate-700 dark:text-slate-300 leading-snug">
+            <strong>Best African Sources:</strong> Titus (Mackerel), Sardines (~570 IU) &amp; Egg Yolks + Sautéed Ugwu.
+          </p>
         </div>
 
-        <p className="text-[11px] text-amber-900/90 dark:text-amber-200/90 leading-relaxed font-medium">
-          💡 <strong>Melanin &amp; Climate Science:</strong> {climateData.d3RecommendationReason}
-        </p>
-
-        {/* African Food Sources of D3 */}
-        <div className="p-2.5 bg-white/80 dark:bg-zinc-900/80 rounded-xl border border-amber-200/60 text-[10.5px] space-y-1">
-          <span className="font-bold text-slate-800 dark:text-slate-200 block">
-            🍲 Top African Dietary D3 &amp; Magnesium Boosters:
-          </span>
-          <p className="text-slate-600 dark:text-slate-400 leading-snug">
-            • <strong>Titus (Mackerel) / Sardines / Salmon:</strong> Provides ~570 IU D3 + anti-inflammatory Omega-3s.
-            <br />
-            • <strong>Egg Yolks + Sautéed Ugwu:</strong> Magnesium in pumpkin leaves activates inactive D3 into calcitriol.
+        {/* Vitamin B12 Card */}
+        <div className="bg-teal-50/60 dark:bg-teal-950/25 rounded-2xl p-3.5 border border-teal-200/70 dark:border-teal-800/40 space-y-2">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-black text-teal-950 dark:text-teal-200 flex items-center gap-1.5">
+              <Pill size={15} className="text-teal-600 dark:text-teal-400 shrink-0" />
+              <span>Vitamin B12 Shield</span>
+            </span>
+            <span
+              className={`text-[10.5px] font-black px-2 py-0.5 rounded-full whitespace-nowrap ${
+                isTakingMetformin
+                  ? "bg-rose-100 text-rose-800 dark:bg-rose-950/80 dark:text-rose-200"
+                  : "bg-teal-100 text-teal-900 dark:bg-teal-900/80 dark:text-teal-100"
+              }`}
+            >
+              {isTakingMetformin ? "Metformin Check ⚠️" : "500+ pg/mL"}
+            </span>
+          </div>
+          <p className="text-xs text-slate-700 dark:text-slate-300 leading-snug">
+            <strong>Best African Sources:</strong> Steamed Tilapia, Catfish (2.5–4 mcg), Fermented Iru &amp; Fortified Pap.
           </p>
         </div>
       </div>
 
-      {/* B12 Metformin & Absorption Warning Box */}
-      <div className="bg-teal-50/70 dark:bg-teal-950/30 rounded-2xl p-4 border border-teal-200/80 dark:border-teal-900/60 space-y-2.5">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <Pill size={16} className="text-teal-700 dark:text-teal-300" />
-            <span className="text-xs font-black text-teal-950 dark:text-teal-200">
-              Vitamin B12 (Cobalamin) &amp; Neuropathy Defense
-            </span>
+      {/* Progressive Disclosure for Clinical Science */}
+      <div>
+        <button
+          type="button"
+          onClick={() => {
+            triggerHaptic("light");
+            setShowScience((s) => !s);
+          }}
+          className="text-xs font-bold text-[#164E3D] dark:text-emerald-400 hover:underline flex items-center gap-1 cursor-pointer"
+        >
+          <Info size={13} />
+          <span>{showScience ? "Hide clinical science ▲" : "Why melanin & climate matter ▼"}</span>
+        </button>
+        {showScience && (
+          <div className="mt-2 pt-2 border-t border-stone-200/70 dark:border-white/10 text-xs text-slate-600 dark:text-slate-300 space-y-1.5 leading-relaxed">
+            <p>
+              <strong>Vitamin D3 ({climateData.label}):</strong> {climateData.d3RecommendationReason}
+            </p>
+            <p>
+              <strong>Vitamin B12:</strong>{" "}
+              {isTakingMetformin
+                ? "Metformin can reduce B12 absorption over time; routine monitoring helps protect nerve health and energy."
+                : "Supports nerve health, red blood cells, and steady cellular energy."}
+            </p>
           </div>
-          <span className={`text-[10px] font-black px-2 py-0.5 rounded-full ${
-            isTakingMetformin
-              ? "bg-rose-100 text-rose-800 border border-rose-200"
-              : "bg-teal-100 text-teal-800 dark:bg-teal-900 dark:text-teal-200"
-          }`}>
-            {isTakingMetformin ? "High Risk (Metformin User) ⚠️" : "Target: 500+ pg/mL 🟢"}
-          </span>
-        </div>
-
-        <p className="text-[11px] text-teal-900/90 dark:text-teal-200/90 leading-relaxed font-medium">
-          {isTakingMetformin
-            ? "⚠️ Clinical Notice: Metformin interferes with calcium-dependent B12 absorption in the ileum. Long-term use without B12 monitoring can cause peripheral neuropathy (numbness/tingling in feet) and fatigue."
-            : "Vitamin B12 is essential for myelin sheath nerve health, red blood cell synthesis, and homocysteine cardiovascular control."}
-        </p>
-
-        {/* African Food Sources of B12 */}
-        <div className="p-2.5 bg-white/80 dark:bg-zinc-900/80 rounded-xl border border-teal-200/60 text-[10.5px] space-y-1">
-          <span className="font-bold text-slate-800 dark:text-slate-200 block">
-            🌿 Top African Dietary B12 Sources:
-          </span>
-          <p className="text-slate-600 dark:text-slate-400 leading-snug">
-            • <strong>Steamed Tilapia / Titus / Catfish:</strong> 2.5 - 4.0 mcg B12 per serving.
-            <br />
-            • <strong>Fermented Iru (Locust Beans) &amp; Fortified Pap:</strong> Rich in bioavailable cobalamin and prebiotics.
-          </p>
-        </div>
+        )}
       </div>
     </div>
   );

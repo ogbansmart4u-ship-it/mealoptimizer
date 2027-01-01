@@ -81,20 +81,38 @@ function broadcastSync() {
   window.dispatchEvent(new CustomEvent(EVENT_NAME, { detail: snapshot }));
 }
 
+function isGuestDemoSession(): boolean {
+  if (typeof window === "undefined") return false;
+  try {
+    return (
+      localStorage.getItem("mealoptimiza_guest_mode") === "true" ||
+      new URLSearchParams(window.location.search).get("demo") === "true"
+    );
+  } catch {
+    return false;
+  }
+}
+
 /**
  * Fetch latest hydration logs from server and update all local stores
  */
 export async function refreshHydrationLogs(): Promise<HydrationSnapshot> {
   const today = getTodayStr();
+  if (isGuestDemoSession()) {
+    return getHydrationSnapshot();
+  }
   try {
     const items = (await getHydrationLogs()) || [];
     const todays = items.filter((it: any) => String(it?.logged_at ?? "").startsWith(today));
     const total = todays.reduce((sum: number, it: any) => sum + (Number(it?.amount_ml) || 0), 0);
     const ids = todays.map((it: any) => String(it?.id)).filter(Boolean);
 
-    memoryMl = total;
-    memoryIds = ids;
-    memoryDate = today;
+    // Preserve local optimistic count if server returns empty while offline/unauthenticated
+    if (total > 0 || memoryMl === 0) {
+      memoryMl = total;
+      memoryIds = ids;
+      memoryDate = today;
+    }
 
     broadcastSync();
     return getHydrationSnapshot();
@@ -113,7 +131,7 @@ export async function addWaterLog(
 ): Promise<HydrationSnapshot> {
   triggerHaptic("medium");
   
-  // Optimistic update
+  // Optimistic local update — always persisted locally even in Guest Mode or offline
   memoryMl += amountMl;
   const optimisticSnapshot = getHydrationSnapshot();
   broadcastSync();
@@ -131,6 +149,11 @@ export async function addWaterLog(
     });
   }
 
+  // Skip cloud sync in Guest Preview so no false cloud-sync errors appear
+  if (isGuestDemoSession()) {
+    return optimisticSnapshot;
+  }
+
   try {
     const item = await createHydrationLog({
       amount_ml: amountMl,
@@ -142,10 +165,8 @@ export async function addWaterLog(
       broadcastSync();
     }
   } catch (err) {
-    // Rollback on network failure
-    memoryMl = Math.max(0, memoryMl - amountMl);
-    broadcastSync();
-    toast.error("Could not sync water log to cloud. Kept locally.");
+    // Keep the local water count intact — NEVER roll back user's water log!
+    console.warn("[hydrationSync] Saved water locally; cloud sync deferred:", err);
   }
 
   return getHydrationSnapshot();
@@ -163,7 +184,7 @@ export async function removeLastWaterLog(): Promise<HydrationSnapshot> {
   broadcastSync();
   toast.info("Removed 1 glass (-250ml) ↩️");
 
-  if (lastId) {
+  if (lastId && !isGuestDemoSession()) {
     try {
       await deleteHydrationLog(lastId);
     } catch {
@@ -182,7 +203,6 @@ export function useHydrationSync() {
   const [isBusy, setIsBusy] = useState(false);
 
   useEffect(() => {
-    // Load fresh on mount
     refreshHydrationLogs().then((s) => setSnapshot(s));
 
     const handleSync = (e: Event) => {
@@ -193,13 +213,19 @@ export function useHydrationSync() {
         setSnapshot(getHydrationSnapshot());
       }
     };
+    const handleStorage = () => setSnapshot(getHydrationSnapshot());
+    const handleFocus = () => {
+      refreshHydrationLogs().then((s) => setSnapshot(s));
+    };
 
     window.addEventListener(EVENT_NAME, handleSync);
-    window.addEventListener("storage", () => setSnapshot(getHydrationSnapshot()));
-    window.addEventListener("focus", () => refreshHydrationLogs());
+    window.addEventListener("storage", handleStorage);
+    window.addEventListener("focus", handleFocus);
 
     return () => {
       window.removeEventListener(EVENT_NAME, handleSync);
+      window.removeEventListener("storage", handleStorage);
+      window.removeEventListener("focus", handleFocus);
     };
   }, []);
 

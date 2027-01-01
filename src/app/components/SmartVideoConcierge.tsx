@@ -539,9 +539,28 @@ export default function SmartVideoConcierge({
 
   const currentUi = UI_LOCALIZATIONS[selectedLanguage] || UI_LOCALIZATIONS.en;
 
+  const isGuestMode =
+    typeof window !== "undefined" &&
+    (window.location.search.includes("demo=true") ||
+      localStorage.getItem("mealoptimiza_demo_mode") === "true");
+
   const isProfileComplete = Boolean(
-    profile?.age && profile?.weight && (profile?.medicalCondition || (profile?.conditions && profile.conditions.length > 0))
+    !isGuestMode &&
+      localStorage.getItem("mealoptimiza_questionnaire_completed") === "true" &&
+      profile?.age &&
+      profile?.weight &&
+      (profile?.medicalCondition || (profile?.conditions && profile.conditions.length > 0))
   );
+
+  const handleClose = () => {
+    stopSarahSpeech();
+    setIsSpeaking(false);
+    setIsListening(false);
+    try {
+      if (speechRecognitionRef.current) speechRecognitionRef.current.stop();
+    } catch {}
+    onClose();
+  };
 
   // Fluid Multilingual Speech function with lip-sync and dynamic voice selection
   const speakText = (text: string, lang: string = selectedLanguage, audioKey?: string) => {
@@ -783,24 +802,27 @@ export default function SmartVideoConcierge({
   };
 
   return (
-    <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="max-w-md p-0 overflow-hidden rounded-3xl border border-teal-100 shadow-2xl z-50 bg-white dark:bg-slate-900 text-slate-900 dark:text-white max-h-[92vh] flex flex-col">
+    <Dialog open={isOpen} onOpenChange={(open) => !open && handleClose()}>
+      <DialogContent
+        hideCloseButton
+        className="max-w-md p-0 overflow-hidden rounded-3xl border border-teal-100 dark:border-white/10 shadow-2xl z-50 bg-white dark:bg-slate-900 text-slate-900 dark:text-white max-h-[90dvh] flex flex-col"
+      >
         <DialogTitle className="sr-only">Sarah The Nutrition Assistant</DialogTitle>
         <DialogDescription className="sr-only">Interactive nutrition and health guide for MealOptimiza</DialogDescription>
 
         {/* Top Header */}
-        <div className="bg-gradient-to-r from-[#1f7a8c] via-[#0d9488] to-[#115e59] px-4 py-3.5 text-white flex items-center justify-between shadow-md shrink-0">
+        <div className="bg-gradient-to-r from-[#164E3D] via-[#0d9488] to-[#115e59] px-4 py-3.5 text-white flex items-center justify-between shadow-md shrink-0">
           <div className="flex items-center gap-2.5">
             <div className="relative">
-              <div className="w-9 h-9 rounded-xl bg-white/20 border border-white/30 flex items-center justify-center text-xl shadow-xs">
-                👩🏾‍💼
+              <div className="w-9 h-9 rounded-full bg-white/15 border border-white/30 flex items-center justify-center overflow-hidden shadow-xs">
+                <SarahAvatar isSpeaking={isSpeaking} size={36} />
               </div>
-              <span className={`absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full border-2 border-slate-900 ${isSpeaking ? "bg-emerald-400 animate-ping" : "bg-emerald-400"}`} />
+              <span className={`absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full border-2 border-[#164E3D] ${isSpeaking ? "bg-emerald-400 animate-ping" : "bg-emerald-400"}`} />
             </div>
             <div>
               <h3 className="font-black text-sm leading-tight flex items-center gap-1.5">
                 <span>Sarah</span>
-                <span className="text-[9.5px] font-black bg-amber-400 text-slate-950 px-2 py-0.2 rounded-full shadow-2xs">
+                <span className="text-[9.5px] font-black bg-amber-400 text-slate-950 px-2 py-0.5 rounded-full shadow-2xs">
                   {currentUi.headerBadge}
                 </span>
               </h3>
@@ -810,16 +832,19 @@ export default function SmartVideoConcierge({
 
           <div className="flex items-center gap-1.5">
             <button
+              type="button"
               onClick={toggleMute}
               className="p-2 hover:bg-white/20 rounded-xl transition-colors cursor-pointer text-white"
               title={isMuted ? currentUi.unmute : currentUi.mute}
+              aria-label={isMuted ? "Unmute Sarah" : "Mute Sarah"}
             >
               {isMuted ? <VolumeX size={16} /> : <Volume2 size={16} className={isSpeaking ? "text-amber-300 animate-bounce" : ""} />}
             </button>
             <button
-              onClick={onClose}
-              className="p-2 hover:bg-white/20 rounded-xl transition-colors cursor-pointer text-white"
-              aria-label="Close"
+              type="button"
+              onClick={handleClose}
+              className="p-2 bg-white/15 hover:bg-white/30 rounded-xl transition-colors cursor-pointer text-white"
+              aria-label="Close Sarah assistant"
             >
               <X size={16} />
             </button>
@@ -835,7 +860,7 @@ export default function SmartVideoConcierge({
               <div className="relative mb-2">
                 <SarahAvatar isSpeaking={isSpeaking} size={150} />
                 {isSpeaking && (
-                  <span className="absolute -bottom-1 left-1/2 -translate-x-1/2 bg-gradient-to-r from-emerald-500 to-teal-500 text-slate-950 text-[10px] font-black px-2.5 py-0.5 rounded-full animate-pulse shadow-md flex items-center gap-1 border border-emerald-300/40">
+                  <span className="absolute -bottom-1 left-1/2 -translate-x-1/2 bg-emerald-400 text-slate-950 text-[10px] font-black px-2.5 py-0.5 rounded-full shadow-md flex items-center gap-1 border border-white/60">
                     <span className="h-1.5 w-1.5 rounded-full bg-slate-950 animate-ping" />
                     <span>Speaking</span>
                   </span>
@@ -879,7 +904,7 @@ export default function SmartVideoConcierge({
                   ))}
                 </div>
 
-                {/* Micro Voice Tuning Pill (Replay, Pace & Mute) */}
+                {/* Micro Voice Tuning Pill (Replay & Pace — Mute lives in header) */}
                 <div className="flex items-center gap-2 bg-white/10 backdrop-blur-md px-3 py-1 rounded-full border border-white/15 text-[10.5px]">
                   <button
                     type="button"
@@ -900,17 +925,6 @@ export default function SmartVideoConcierge({
                     title="Change voice reading pace"
                   >
                     <span>{currentUi.pace}: {speechRate === 0.85 ? "0.85x" : speechRate === 1.05 ? "1.05x" : "0.94x"}</span>
-                  </button>
-
-                  <span className="text-white/30">•</span>
-
-                  <button
-                    type="button"
-                    onClick={toggleMute}
-                    className="text-teal-200 hover:text-white font-bold flex items-center gap-1 cursor-pointer transition-colors active:scale-95"
-                  >
-                    {isMuted ? <VolumeX size={11} className="text-rose-300" /> : <Volume2 size={11} className="text-emerald-300" />}
-                    <span>{isMuted ? currentUi.unmute : currentUi.mute}</span>
                   </button>
                 </div>
               </div>
@@ -1095,6 +1109,14 @@ export default function SmartVideoConcierge({
               </button>
             </div>
           </div>
+
+          <button
+            type="button"
+            onClick={handleClose}
+            className="w-full py-2.5 rounded-2xl border border-slate-200 dark:border-white/10 bg-slate-100 dark:bg-white/5 hover:bg-slate-200 dark:hover:bg-white/10 text-xs font-bold text-slate-700 dark:text-slate-200 cursor-pointer transition-colors"
+          >
+            Close Sarah Assistant
+          </button>
         </div>
       </DialogContent>
     </Dialog>

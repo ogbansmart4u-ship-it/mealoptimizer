@@ -88,61 +88,64 @@ export default function ProfilePictureUpload() {
 
   return (
     <>
-      {/* Profile Picture Trigger with Status Badge & Upgrade Link */}
-      <div className="relative inline-flex items-center">
+      {/* Profile Picture Trigger with Clean Non-Overlapping Plan Pill */}
+      <div className="inline-flex items-center gap-2 shrink-0">
+        {isPro ? (
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              triggerHaptic("medium");
+              navigate("/upgrade");
+            }}
+            className="bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 text-white rounded-full px-2.5 py-1 shadow-xs flex items-center gap-1 text-[10px] font-black tracking-wider uppercase cursor-pointer active:scale-95 transition-all whitespace-nowrap"
+            title="MealOptimiza PRO Member - Tap to view plan"
+          >
+            <Crown className="h-3 w-3 fill-current text-amber-100" />
+            <span>PRO</span>
+          </button>
+        ) : (
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              triggerHaptic("medium");
+              navigate("/upgrade");
+            }}
+            className="bg-[#164E3D] hover:bg-[#113E30] text-white rounded-full px-2.5 py-1 shadow-xs flex items-center gap-1 text-[10px] font-black tracking-wider uppercase border border-emerald-400/30 cursor-pointer active:scale-95 transition-all whitespace-nowrap"
+            title="Free Plan - Tap to Upgrade to PRO"
+          >
+            <Zap className="h-3 w-3 fill-current text-amber-300" />
+            <span>PRO</span>
+          </button>
+        )}
+
         <button
+          type="button"
           onClick={() => {
             triggerHaptic("light");
             setShowDialog(true);
           }}
-          className={`relative rounded-full shadow-md hover:shadow-lg transition-all group cursor-pointer select-none bg-white p-0.5 ${
+          className={`relative rounded-full shadow-sm hover:shadow-md transition-all group cursor-pointer select-none bg-white dark:bg-[#171E1B] p-0.5 shrink-0 ${
             isPro
-              ? "ring-2 ring-amber-400 ring-offset-2 ring-offset-stone-100 dark:ring-offset-[#171E1B] shadow-[0_0_12px_rgba(245,158,11,0.5)]"
-              : "ring-2 ring-[#164E3D]/50 ring-offset-1 ring-offset-stone-100 dark:ring-offset-[#171E1B] hover:ring-[#164E3D]"
+              ? "ring-2 ring-amber-400 ring-offset-2 ring-offset-stone-100 dark:ring-offset-[#171E1B]"
+              : "ring-2 ring-[#164E3D]/40 ring-offset-1 ring-offset-stone-100 dark:ring-offset-[#171E1B] hover:ring-[#164E3D]"
           }`}
           title={isPro ? "MealOptimiza PRO Member" : "Free Plan - Tap to manage photo or upgrade"}
+          aria-label="Open profile photo and membership"
         >
           {profilePicture ? (
             <img
               src={profilePicture}
               alt="Profile"
-              className="h-12 w-12 sm:h-14 sm:w-14 rounded-full object-cover"
+              className="h-10 w-10 sm:h-11 sm:w-11 rounded-full object-cover"
             />
           ) : (
-            <div className="h-12 w-12 sm:h-14 sm:w-14 rounded-full bg-slate-100 flex items-center justify-center">
-              <User className="h-7 w-7 text-[#1f7a8c]" />
+            <div className="h-10 w-10 sm:h-11 sm:w-11 rounded-full bg-slate-100 dark:bg-white/10 flex items-center justify-center">
+              <User className="h-5 w-5 text-[#1f7a8c] dark:text-emerald-400" />
             </div>
           )}
         </button>
-
-        {/* 1-Tap Upgrade / Pro Plan Status Pill Attached to Avatar */}
-        {isPro ? (
-          <button
-            onClick={(e) => {
-              e.stopPropagation();
-              triggerHaptic("medium");
-              navigate("/upgrade");
-            }}
-            className="absolute -top-2 -right-2.5 bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 text-white rounded-full px-1.5 py-0.5 shadow-md flex items-center gap-0.5 text-[8.5px] font-black tracking-wider uppercase border-2 border-white cursor-pointer hover:scale-105 active:scale-95 transition-all z-10"
-            title="MealOptimiza PRO Member - Tap to view plan"
-          >
-            <Crown className="h-2.5 w-2.5 fill-current text-amber-100" />
-            <span>PRO</span>
-          </button>
-        ) : (
-          <button
-            onClick={(e) => {
-              e.stopPropagation();
-              triggerHaptic("medium");
-              navigate("/upgrade");
-            }}
-            className="absolute -top-2 -right-3.5 bg-gradient-to-r from-emerald-500 via-[#1f7a8c] to-teal-600 hover:from-amber-500 hover:to-orange-500 text-white rounded-full px-2 py-0.5 shadow-md flex items-center gap-1 text-[8.5px] font-black tracking-wider uppercase border-2 border-white cursor-pointer hover:scale-110 active:scale-95 transition-all z-10 animate-pulse"
-            title="Free Plan - Tap to Upgrade to PRO"
-          >
-            <Zap className="h-2.5 w-2.5 fill-current text-amber-300" />
-            <span>UPGRADE</span>
-          </button>
-        )}
       </div>
 
       {/* Profile Photo & Plan Management Modal */}

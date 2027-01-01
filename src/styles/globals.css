@@ -104,63 +104,132 @@ html, body, #root { max-width: 100%; overflow-x: hidden; }
   color: #F3F6F4;
 }
 
-/* Dark mode for gradient backgrounds - override all gradients */
-.dark [class*="bg-gradient-to-b"] {
-  background: linear-gradient(to bottom, #171E1B, #0F1412) !important;
+/* Dark mode for light-canvas gradients ONLY (preserves vibrant CTA & hero gradients) */
+.dark .from-\[\#F3F8F8\],
+.dark .from-slate-50,
+.dark .from-gray-50,
+.dark .from-stone-50,
+.dark .from-white,
+.dark .from-teal-50,
+.dark .from-emerald-50 {
+  background: linear-gradient(to bottom, #131A17, #0F1412) !important;
 }
 
-.dark [class*="bg-gradient-to-br"] {
-  background: linear-gradient(to bottom right, #171E1B, #0F1412) !important;
-}
-
-.dark [class*="bg-gradient-to-r"] {
-  background: linear-gradient(to right, #171E1B, #202B27) !important;
-}
-
-.dark [class*="bg-gradient-to-t"] {
-  background: linear-gradient(to top, #171E1B, #0F1412) !important;
-}
-
-.dark [class*="bg-gradient-to-l"] {
-  background: linear-gradient(to left, #171E1B, #202B27) !important;
-}
-
-/* Dark mode for white backgrounds */
-.dark .bg-white {
+/* Dark mode for light surface backgrounds */
+.dark .bg-white,
+.dark .bg-white\/95,
+.dark .bg-white\/90,
+.dark .bg-white\/80 {
   background-color: #171E1B !important;
   color: #F3F6F4 !important;
 }
 
-/* Dark mode for text colors */
-.dark .text-gray-800 {
+.dark .bg-slate-50,
+.dark .bg-gray-50,
+.dark .bg-stone-50 {
+  background-color: #121815 !important;
   color: #F3F6F4 !important;
 }
 
-.dark .text-gray-700 {
+.dark .bg-slate-100,
+.dark .bg-gray-100,
+.dark .bg-stone-100,
+.dark .bg-slate-200\/80 {
+  background-color: #1E2723 !important;
+}
+
+.dark .bg-emerald-50,
+.dark .bg-emerald-50\/70,
+.dark .bg-teal-50,
+.dark .bg-teal-50\/70,
+.dark .bg-cyan-50,
+.dark .bg-emerald-100\/70 {
+  background-color: rgba(16, 185, 129, 0.14) !important;
+}
+
+/* Dark mode WCAG AA text contrast overrides */
+.dark .text-black,
+.dark .text-gray-900,
+.dark .text-slate-900,
+.dark .text-stone-900,
+.dark .text-zinc-900,
+.dark .text-\[\#19201D\] {
+  color: #F8FAFC !important;
+}
+
+.dark .text-gray-800,
+.dark .text-slate-800,
+.dark .text-stone-800,
+.dark .text-zinc-800 {
+  color: #F1F5F9 !important;
+}
+
+.dark .text-gray-700,
+.dark .text-slate-700,
+.dark .text-stone-700,
+.dark .text-zinc-700 {
   color: #E2E8F0 !important;
 }
 
-.dark .text-gray-600 {
+.dark .text-gray-600,
+.dark .text-slate-600,
+.dark .text-stone-600,
+.dark .text-zinc-600 {
   color: #CBD5E1 !important;
 }
 
-.dark .text-gray-500 {
+.dark .text-gray-500,
+.dark .text-slate-500,
+.dark .text-stone-500 {
   color: #94A3B8 !important;
 }
 
+.dark .text-\[\#164E3D\],
+.dark .text-emerald-900,
+.dark .text-emerald-800,
+.dark .text-emerald-700 {
+  color: #34D399 !important;
+}
+
+.dark .text-\[\#1f7a8c\],
+.dark .text-teal-900,
+.dark .text-teal-800,
+.dark .text-teal-700,
+.dark .text-cyan-700 {
+  color: #5EEAD4 !important;
+}
+
+.dark .text-amber-900,
+.dark .text-amber-800,
+.dark .text-amber-700 {
+  color: #FCD34D !important;
+}
+
 /* Dark mode for borders */
+.dark .border-gray-100,
 .dark .border-gray-200,
-.dark .border-gray-300 {
-  border-color: rgba(255, 255, 255, 0.08) !important;
+.dark .border-gray-300,
+.dark .border-slate-100,
+.dark .border-slate-200,
+.dark .border-stone-100,
+.dark .border-stone-200,
+.dark .border-stone-200\/80,
+.dark .border-stone-300,
+.dark .border-teal-100,
+.dark .border-teal-200,
+.dark .border-teal-200\/80,
+.dark .border-emerald-100,
+.dark .border-emerald-200\/80 {
+  border-color: rgba(255, 255, 255, 0.1) !important;
 }
 
 /* Dark mode for inputs */
 .dark input,
 .dark textarea,
 .dark select {
-  background-color: #1e293b !important;
-  color: #f1f5f9 !important;
-  border-color: rgba(255, 255, 255, 0.1) !important;
+  background-color: #1A2320 !important;
+  color: #F1F5F9 !important;
+  border-color: rgba(255, 255, 255, 0.14) !important;
 }
 
 /* Dark mode for cards and shadows */
@@ -171,8 +240,22 @@ html, body, #root { max-width: 100%; overflow-x: hidden; }
 
 /* Dark mode for hover states */
 .dark .hover\:bg-gray-50:hover,
-.dark .hover\:bg-gray-100:hover {
-  background-color: #334155 !important;
+.dark .hover\:bg-gray-100:hover,
+.dark .hover\:bg-slate-50:hover,
+.dark .hover\:bg-slate-100:hover,
+.dark .hover\:bg-amber-50:hover {
+  background-color: #24302B !important;
+}
+
+/* Utility to cleanly hide scrollbars on horizontal mobile chip strips */
+.scrollbar-none {
+  -ms-overflow-style: none !important;
+  scrollbar-width: none !important;
+}
+.scrollbar-none::-webkit-scrollbar {
+  display: none !important;
+  width: 0 !important;
+  height: 0 !important;
 }
 
 /* Global button micro-interaction — applies sitewide */

@@ -48,18 +48,18 @@ export default function TriRingMetabolicFlower({
   const [showModal, setShowModal] = useState(false);
   const [hasCelebratedAllClosed, setHasCelebratedAllClosed] = useState(false);
 
-  // SVG Ring Radii (Concentric 3 Rings)
-  const r1 = 64; // Outer: Soup & Veggies
+  // SVG Ring Radii (Concentric 3 Rings with generous inner clearance for score text)
+  const r1 = 70; // Outer: Soup & Veggies
   const c1 = 2 * Math.PI * r1;
   const clampedFiber = Math.min(100, Math.max(0, fiberScore));
   const offset1 = c1 - (clampedFiber / 100) * c1;
 
-  const r2 = 48; // Middle: Food Portion
+  const r2 = 56; // Middle: Food Portion
   const c2 = 2 * Math.PI * r2;
   const clampedPortion = Math.min(100, Math.max(0, portionScore));
   const offset2 = c2 - (clampedPortion / 100) * c2;
 
-  const r3 = 32; // Inner: Water Drank
+  const r3 = 42; // Inner: Water Drank
   const c3 = 2 * Math.PI * r3;
   const clampedWater = Math.min(100, Math.max(0, waterScore));
   const offset3 = c3 - (clampedWater / 100) * c3;
@@ -113,7 +113,7 @@ export default function TriRingMetabolicFlower({
         <div className="flex items-center justify-between gap-4 relative z-10">
           {/* Concentric 3 Rings */}
           <div className="relative w-32 h-32 sm:w-36 sm:h-36 flex items-center justify-center shrink-0">
-            <svg className="w-full h-full -rotate-90" viewBox="0 0 160 160">
+            <svg className="w-full h-full -rotate-90" viewBox="0 0 168 168">
               <defs>
                 {/* Outer Ring: Emerald / Mint Gradient */}
                 <linearGradient id="ringEmerald" x1="0%" y1="0%" x2="100%" y2="100%">
@@ -135,14 +135,14 @@ export default function TriRingMetabolicFlower({
               </defs>
 
               {/* Ring 1 (Outer - Soup & Veggies) */}
-              <circle cx="80" cy="80" r={r1} className="stroke-slate-800/90" strokeWidth="8" fill="none" />
+              <circle cx="84" cy="84" r={r1} className="stroke-slate-800/90" strokeWidth="7.5" fill="none" />
               <circle
-                cx="80"
-                cy="80"
+                cx="84"
+                cy="84"
                 r={r1}
                 stroke="url(#ringEmerald)"
                 className="transition-all duration-1000 ease-out"
-                strokeWidth="8"
+                strokeWidth="7.5"
                 strokeDasharray={c1}
                 strokeDashoffset={offset1}
                 strokeLinecap="round"
@@ -150,14 +150,14 @@ export default function TriRingMetabolicFlower({
               />
 
               {/* Ring 2 (Middle - Food Portion) */}
-              <circle cx="80" cy="80" r={r2} className="stroke-slate-800/90" strokeWidth="8" fill="none" />
+              <circle cx="84" cy="84" r={r2} className="stroke-slate-800/90" strokeWidth="7.5" fill="none" />
               <circle
-                cx="80"
-                cy="80"
+                cx="84"
+                cy="84"
                 r={r2}
                 stroke="url(#ringAmber)"
                 className="transition-all duration-1000 ease-out"
-                strokeWidth="8"
+                strokeWidth="7.5"
                 strokeDasharray={c2}
                 strokeDashoffset={offset2}
                 strokeLinecap="round"
@@ -165,14 +165,14 @@ export default function TriRingMetabolicFlower({
               />
 
               {/* Ring 3 (Inner - Water Drank) */}
-              <circle cx="80" cy="80" r={r3} className="stroke-slate-800/90" strokeWidth="8" fill="none" />
+              <circle cx="84" cy="84" r={r3} className="stroke-slate-800/90" strokeWidth="7.5" fill="none" />
               <circle
-                cx="80"
-                cy="80"
+                cx="84"
+                cy="84"
                 r={r3}
                 stroke="url(#ringCyan)"
                 className="transition-all duration-1000 ease-out"
-                strokeWidth="8"
+                strokeWidth="7.5"
                 strokeDasharray={c3}
                 strokeDashoffset={offset3}
                 strokeLinecap="round"
@@ -181,21 +181,21 @@ export default function TriRingMetabolicFlower({
             </svg>
 
             {/* Center Dynamic Metric */}
-            <div className="absolute inset-0 flex flex-col items-center justify-center text-center pointer-events-none">
+            <div className="absolute inset-0 flex flex-col items-center justify-center text-center pointer-events-none px-4">
               {!hasActivityToday && score === 0 ? (
                 <>
-                  <span className="text-xl sm:text-2xl font-black text-teal-200/90 leading-none">0</span>
-                  <span className="text-[8.5px] font-bold text-teal-400/90 uppercase tracking-widest mt-1">
-                    START TODAY
+                  <span className="text-xl font-black text-teal-200/90 leading-none tabular-nums">0</span>
+                  <span className="text-[7px] font-bold text-teal-400/90 uppercase tracking-wider mt-0.5 leading-tight">
+                    START
                   </span>
                 </>
               ) : (
                 <>
-                  <span className="text-2xl sm:text-3xl font-black text-white leading-none tracking-tight">
+                  <span className="text-xl sm:text-2xl font-black text-white leading-none tracking-tight tabular-nums">
                     {score}
                   </span>
-                  <span className="text-[8.5px] font-bold text-teal-300 uppercase tracking-wider mt-0.5">
-                    HEALTH SCORE
+                  <span className="text-[7px] font-bold text-teal-300 uppercase tracking-wider mt-0.5 leading-tight">
+                    SCORE
                   </span>
                 </>
               )}
@@ -260,40 +260,38 @@ export default function TriRingMetabolicFlower({
           </div>
         </div>
 
-        {/* 10x Feature: Zero-Day / Morning Quick Action Starter Bar */}
-        {!hasActivityToday && (
-          <div className="mt-3 pt-3 border-t border-teal-500/20 flex items-center justify-between gap-2">
-            <span className="text-[10px] text-teal-200/80 font-medium">
-              Ignite your rings:
-            </span>
-            <div className="flex items-center gap-1.5">
-              {onAddWater && (
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    handleModalAddWater(e);
-                  }}
-                  className="px-2.5 py-1 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-300 border border-cyan-500/30 text-[10.5px] font-bold flex items-center gap-1 transition-all active:scale-95"
-                >
-                  <Plus size={11} /> 1 Cup Water
-                </button>
-              )}
-              {onOpenScanner && (
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    onOpenScanner();
-                  }}
-                  className="px-2.5 py-1 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-500/30 text-[10.5px] font-bold flex items-center gap-1 transition-all active:scale-95"
-                >
-                  <Camera size={11} /> Scan Meal
-                </button>
-              )}
-            </div>
+        {/* Consistent Quick Action Bar (Stable card height before & after logging) */}
+        <div className="mt-3 pt-3 border-t border-teal-500/20 flex items-center justify-between gap-2">
+          <span className="text-[10.5px] text-teal-200/85 font-medium truncate">
+            {hasActivityToday ? "Keep closing your rings:" : "Ignite your rings:"}
+          </span>
+          <div className="flex items-center gap-1.5 shrink-0">
+            {onAddWater && (
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  handleModalAddWater(e);
+                }}
+                className="px-2.5 py-1 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-300 border border-cyan-500/30 text-[10.5px] font-bold flex items-center gap-1 transition-all active:scale-95 whitespace-nowrap cursor-pointer"
+              >
+                <Plus size={11} /> +1 Water
+              </button>
+            )}
+            {onOpenScanner && (
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onOpenScanner();
+                }}
+                className="px-2.5 py-1 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-500/30 text-[10.5px] font-bold flex items-center gap-1 transition-all active:scale-95 whitespace-nowrap cursor-pointer"
+              >
+                <Camera size={11} /> Scan
+              </button>
+            )}
           </div>
-        )}
+        </div>
       </div>
 
       {/* 🌟 10X INTERACTIVE CLINICAL BREAKDOWN MODAL */}

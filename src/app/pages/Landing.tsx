@@ -25,6 +25,8 @@ import {
   MessageCircle,
   ExternalLink,
   Send,
+  Menu,
+  X,
 } from "lucide-react";
 import { motion, useReducedMotion } from "motion/react";
 import { useLanguage } from "../contexts/LanguageContext";
@@ -48,6 +50,14 @@ export default function Landing() {
   const { t } = useLanguage();
   const { user } = useAuth();
   const [mascotGesture, setMascotGesture] = useState<"wave" | "celebrate" | "thumbsup">("wave");
+  const [mascotGreetingIndex, setMascotGreetingIndex] = useState(0);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
+  const MASCOT_GREETINGS = [
+    "Your African Nutrition Coach (Tap me!)",
+    "Tip: Eat 3 spoons of Okra or Ewedu before swallow to cut glucose spikes!",
+    "Try our Live Demo to test the Balanced African Plate!",
+  ];
 
   // 📞 Interactive Contact & Support Modal State
   const [showContactModal, setShowContactModal] = useState(false);
@@ -93,29 +103,35 @@ export default function Landing() {
     triggerHaptic("medium");
     try { soundEffects.playBubblePop(); } catch {}
     setMascotGesture((prev) => (prev === "wave" ? "thumbsup" : prev === "thumbsup" ? "celebrate" : "wave"));
+    const nextIdx = (mascotGreetingIndex + 1) % MASCOT_GREETINGS.length;
+    setMascotGreetingIndex(nextIdx);
+    toast.success("Sarah & MealOptimiza Tip 🥑", {
+      description: MASCOT_GREETINGS[nextIdx],
+      duration: 3000,
+    });
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-[#F3F8F8] via-[#FFFFFF] to-[#F3F8F8] flex flex-col text-slate-800 antialiased selection:bg-teal-500 selection:text-white">
+    <div className="min-h-screen bg-gradient-to-b from-[#F3F8F8] via-[#FFFFFF] to-[#F3F8F8] dark:bg-[#0F1412] flex flex-col text-slate-800 dark:text-slate-100 antialiased selection:bg-teal-500 selection:text-white">
       {/* Top Navigation Bar */}
-      <nav className="flex items-center justify-between px-6 py-4 max-w-6xl mx-auto w-full">
-        <Link to="/" className="flex items-center">
-          <AppLogo size="sm" showSubtitle={true} />
+      <nav className="relative flex items-center justify-between px-4 sm:px-6 py-3.5 max-w-6xl mx-auto w-full gap-2">
+        <Link to="/" className="flex items-center shrink-0">
+          <AppLogo size="sm" showSubtitle={false} />
         </Link>
-        
+
         {/* Desktop Quick Nav Links */}
-        <div className="hidden md:flex items-center gap-6 text-xs font-semibold text-stone-600">
-          <a href="#features" className="hover:text-[#164E3D] transition-colors">Features</a>
-          <a href="#pricing" className="hover:text-[#164E3D] transition-colors">Pricing &amp; Plans</a>
-          <Link to="/calculators" className="hover:text-[#164E3D] transition-colors">Health Calculators</Link>
-          <Link to="/clinician-portal" className="hover:text-[#164E3D] transition-colors">Doctor Portal</Link>
+        <div className="hidden md:flex items-center gap-6 text-xs font-semibold text-stone-600 dark:text-stone-300">
+          <a href="#features" className="hover:text-[#164E3D] dark:hover:text-emerald-400 transition-colors whitespace-nowrap">Features</a>
+          <a href="#pricing" className="hover:text-[#164E3D] dark:hover:text-emerald-400 transition-colors whitespace-nowrap">Pricing &amp; Plans</a>
+          <Link to="/calculators" className="hover:text-[#164E3D] dark:hover:text-emerald-400 transition-colors whitespace-nowrap">Health Calculators</Link>
+          <Link to="/clinician-portal" className="hover:text-[#164E3D] dark:hover:text-emerald-400 transition-colors whitespace-nowrap">Doctor Portal</Link>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2 sm:gap-3 shrink-0">
           {user?.id ? (
             <Link
               to="/home"
-              className="text-xs font-black bg-[#164E3D] hover:bg-[#113E30] text-white px-4 py-2 rounded-full shadow-sm shadow-emerald-950/20 transition-all active:scale-95 flex items-center gap-1.5"
+              className="text-xs font-black bg-[#164E3D] hover:bg-[#113E30] text-white px-4 py-2 rounded-full shadow-sm shadow-emerald-950/20 transition-all active:scale-95 flex items-center gap-1.5 whitespace-nowrap"
             >
               <span>Dashboard</span>
               <ArrowRight size={13} />
@@ -124,62 +140,87 @@ export default function Landing() {
             <>
               <Link
                 to="/home?demo=true&tour=true"
-                className="hidden sm:inline-flex text-xs font-bold text-emerald-800 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200/80 px-3 py-1.5 rounded-full transition-colors"
+                className="hidden sm:inline-flex text-xs font-bold text-emerald-800 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/50 hover:bg-emerald-100 border border-emerald-200/80 dark:border-emerald-800 px-3 py-1.5 rounded-full transition-colors whitespace-nowrap"
               >
                 Live Demo
               </Link>
               <Link
                 to="/login"
-                className="text-xs font-bold text-[#164E3D] hover:text-[#113E30] px-3 py-1.5 rounded-full transition-colors"
+                className="hidden sm:inline-flex text-xs font-bold text-[#164E3D] dark:text-emerald-400 hover:text-[#113E30] px-3 py-1.5 rounded-full transition-colors whitespace-nowrap"
               >
                 Sign In
               </Link>
               <Link
                 to="/onboarding"
-                className="text-xs font-black bg-[#164E3D] hover:bg-[#113E30] text-white px-4 py-2 rounded-full shadow-sm shadow-emerald-950/20 transition-all active:scale-95"
+                className="text-xs font-black bg-[#164E3D] hover:bg-[#113E30] text-white px-3.5 sm:px-4 py-2 rounded-full shadow-sm shadow-emerald-950/20 transition-all active:scale-95 whitespace-nowrap"
               >
                 Get Started
               </Link>
             </>
           )}
+          <button
+            type="button"
+            onClick={() => setMobileMenuOpen((v) => !v)}
+            className="md:hidden p-2 rounded-xl border border-stone-200 dark:border-white/10 bg-white dark:bg-[#171E1B] text-slate-700 dark:text-slate-200 cursor-pointer"
+            aria-label={mobileMenuOpen ? "Close menu" : "Open menu"}
+          >
+            {mobileMenuOpen ? <X size={18} /> : <Menu size={18} />}
+          </button>
         </div>
+
+        {/* Mobile Dropdown Navigation Menu */}
+        {mobileMenuOpen && (
+          <div className="md:hidden absolute top-full left-4 right-4 mt-1 p-4 rounded-2xl bg-white dark:bg-[#171E1B] border border-stone-200 dark:border-white/10 shadow-2xl z-50 flex flex-col gap-2.5 text-left">
+            <a href="#features" onClick={() => setMobileMenuOpen(false)} className="px-3 py-2 rounded-xl text-sm font-bold text-slate-800 dark:text-slate-100 hover:bg-emerald-50 dark:hover:bg-white/5">Features</a>
+            <a href="#pricing" onClick={() => setMobileMenuOpen(false)} className="px-3 py-2 rounded-xl text-sm font-bold text-slate-800 dark:text-slate-100 hover:bg-emerald-50 dark:hover:bg-white/5">Pricing &amp; Plans</a>
+            <Link to="/calculators" onClick={() => setMobileMenuOpen(false)} className="px-3 py-2 rounded-xl text-sm font-bold text-slate-800 dark:text-slate-100 hover:bg-emerald-50 dark:hover:bg-white/5">Health Calculators</Link>
+            <Link to="/clinician-portal" onClick={() => setMobileMenuOpen(false)} className="px-3 py-2 rounded-xl text-sm font-bold text-slate-800 dark:text-slate-100 hover:bg-emerald-50 dark:hover:bg-white/5">Doctor Portal</Link>
+            {!user?.id && (
+              <div className="pt-2 mt-1 border-t border-stone-200 dark:border-white/10 grid grid-cols-2 gap-2">
+                <Link to="/home?demo=true&tour=true" onClick={() => setMobileMenuOpen(false)} className="py-2.5 rounded-xl text-center text-xs font-bold bg-emerald-50 dark:bg-emerald-950/50 text-[#164E3D] dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">Live Demo</Link>
+                <Link to="/login" onClick={() => setMobileMenuOpen(false)} className="py-2.5 rounded-xl text-center text-xs font-bold bg-stone-100 dark:bg-white/10 text-slate-800 dark:text-white">Sign In</Link>
+              </div>
+            )}
+          </div>
+        )}
       </nav>
 
       {/* Hero Section */}
-      <div className="flex-1 flex flex-col items-center justify-center px-5 pt-6 pb-14 max-w-xl mx-auto w-full text-center">
+      <div className="flex-1 flex flex-col items-center justify-center px-5 pt-3 sm:pt-5 pb-12 max-w-xl mx-auto w-full text-center">
         {/* Live Pill Badge */}
-        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200/80 text-[#164E3D] text-[11px] font-black uppercase tracking-wider mb-4 shadow-2xs">
+        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200/80 dark:border-emerald-800 text-[#164E3D] dark:text-emerald-300 text-[11px] font-black uppercase tracking-wider mb-3 shadow-2xs">
           <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
           <span>Clinical African Metabolic AI</span>
         </div>
 
-        {/* 🥑 Official Avo Mascot Welcome */}
-        <div
+        {/* 🥑 Official Companion Welcome */}
+        <button
+          type="button"
           onClick={handleMascotTap}
-          className="flex items-center justify-center gap-3 mb-5 cursor-pointer group select-none active:scale-95 transition-transform"
-          title="Tap Avo to say hi!"
+          className="flex items-center justify-center gap-3 mb-4 cursor-pointer group select-none active:scale-95 transition-transform bg-transparent border-0 p-0"
+          title="Tap for a nutrition tip!"
         >
           <div className="relative">
-            <Mascot gesture={mascotGesture} size={88} className="drop-shadow-md group-hover:scale-105 transition-transform" />
+            <Mascot gesture={mascotGesture} size={76} className="drop-shadow-md group-hover:scale-105 transition-transform" />
             <span className="absolute -bottom-0.5 -right-0.5 flex h-3.5 w-3.5">
               <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-              <span className="relative inline-flex rounded-full h-3.5 w-3.5 bg-emerald-500 border-2 border-white"></span>
+              <span className="relative inline-flex rounded-full h-3.5 w-3.5 bg-emerald-500 border-2 border-white dark:border-[#0F1412]"></span>
             </span>
           </div>
-          <div className="text-left bg-white/95 backdrop-blur-sm border border-emerald-200/80 shadow-xs px-3.5 py-2 rounded-2xl group-hover:border-emerald-500 transition-colors">
-            <div className="text-xs font-black text-[#164E3D] flex items-center gap-1">
-              <span>Meet Avo</span>
+          <div className="text-left bg-white/95 dark:bg-[#171E1B] backdrop-blur-sm border border-emerald-200/80 dark:border-emerald-800/60 shadow-xs px-3.5 py-2 rounded-2xl group-hover:border-emerald-500 transition-colors max-w-[230px]">
+            <div className="text-xs font-black text-[#164E3D] dark:text-emerald-300 flex items-center gap-1">
+              <span>Meet Sarah &amp; Avo</span>
               <Sparkles size={12} className="text-amber-500" />
             </div>
-            <div className="text-[11px] text-stone-600 font-medium">Your African Nutrition Coach <span className="text-emerald-700 font-semibold">(Tap me!)</span></div>
+            <div className="text-[11px] text-stone-600 dark:text-stone-300 font-medium leading-snug">{MASCOT_GREETINGS[mascotGreetingIndex]}</div>
           </div>
-        </div>
+        </button>
 
-        <h1 className="text-3xl sm:text-4xl md:text-5xl font-black text-slate-900 tracking-tight leading-tight mb-3">
-          Personalized Nutrition for <span className="text-[#164E3D]">African &amp; Diaspora Health</span>
+        <h1 className="text-3xl sm:text-4xl md:text-5xl font-black text-slate-900 dark:text-white tracking-tight leading-tight mb-2.5">
+          Personalized Nutrition for <span className="text-[#164E3D] dark:text-emerald-400">African &amp; Diaspora Health</span>
         </h1>
 
-        <p className="text-sm sm:text-base text-slate-600 max-w-md leading-relaxed mb-6">
+        <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300 max-w-md leading-relaxed mb-5">
           Optimize swallows, rice, and traditional stews for healthy blood sugar, weight, and blood pressure — with zero guilt and zero guesswork.
         </p>
 

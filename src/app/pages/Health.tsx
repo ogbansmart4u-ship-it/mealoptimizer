@@ -717,8 +717,8 @@ export default function Health() {
                 Live vitals, hydration, recovery &amp; clinical logs
               </p>
             </div>
-            <span className="text-xs text-emerald-800 dark:text-emerald-300 font-bold bg-emerald-50 dark:bg-emerald-950/70 px-2.5 py-0.5 rounded-full border border-emerald-200 dark:border-emerald-800/60 shadow-2xs">
-              8 Live Trackers
+            <span className="text-[11px] text-emerald-800 dark:text-emerald-300 font-bold bg-emerald-50 dark:bg-emerald-950/70 px-2.5 py-1 rounded-full border border-emerald-200 dark:border-emerald-800/60 shadow-2xs whitespace-nowrap shrink-0">
+              8 Trackers
             </span>
           </div>
 
@@ -738,7 +738,7 @@ export default function Health() {
                 iconBg: "bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 border-indigo-200 dark:border-indigo-900/60",
                 route: "/sleep",
                 label: "Sleep Recovery",
-                status: "Circadian Window",
+                status: "Sleep Goal",
                 subtext: "Quality Score & REM",
                 action: "Log Sleep ➔",
               },

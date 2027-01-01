@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { useMascot } from "../hooks/useMascot";
 import type { MascotGesture } from "../types/mascot";
 import MascotVectorRig, { type MascotLookDirection } from "./MascotVectorRig";
@@ -17,6 +17,7 @@ export interface MascotProps {
 
 const MASCOT_VER = "v=transparent-20260925-v1";
 
+// Use lightweight webp assets (~1MB) instead of 28MB APNGs that stall mobile networks
 const GESTURE_ASSETS: Record<string, { webm: string; webp: string }> = {
   wave: { webm: "/assets/mascot/avo-wave.webm", webp: `/assets/mascot/avo-wave.webp?${MASCOT_VER}` },
   waving: { webm: "/assets/mascot/avo-wave.webm", webp: `/assets/mascot/avo-wave.webp?${MASCOT_VER}` },
@@ -27,8 +28,8 @@ const GESTURE_ASSETS: Record<string, { webm: string; webp: string }> = {
   "thumbs-up": { webm: "/assets/mascot/avo-thumbsup.webm", webp: `/assets/mascot/avo-thumbsup.webp?${MASCOT_VER}` },
   pointing: { webm: "/assets/mascot/avo-wave.webm", webp: `/assets/mascot/avo-wave.webp?${MASCOT_VER}` },
   double_thumbsup: { webm: "/assets/mascot/avo-thumbsup.webm", webp: `/assets/mascot/avo-thumbsup.webp?${MASCOT_VER}` },
-  clap: { webm: "/assets/mascot/avo-clap.webm", webp: `/assets/mascot/avo-clap.apng?${MASCOT_VER}` },
-  clapping: { webm: "/assets/mascot/avo-clap.webm", webp: `/assets/mascot/avo-clap.apng?${MASCOT_VER}` },
+  clap: { webm: "/assets/mascot/avo-clap.webm", webp: `/assets/mascot/avo-jump.webp?${MASCOT_VER}` },
+  clapping: { webm: "/assets/mascot/avo-clap.webm", webp: `/assets/mascot/avo-jump.webp?${MASCOT_VER}` },
   jump: { webm: "/assets/mascot/avo-jump.webm", webp: `/assets/mascot/avo-jump.webp?${MASCOT_VER}` },
   jumping: { webm: "/assets/mascot/avo-jump.webm", webp: `/assets/mascot/avo-jump.webp?${MASCOT_VER}` },
   dancing: { webm: "/assets/mascot/avo-jump.webm", webp: `/assets/mascot/avo-jump.webp?${MASCOT_VER}` },
@@ -36,15 +37,15 @@ const GESTURE_ASSETS: Record<string, { webm: string; webp: string }> = {
   sad: { webm: "/assets/mascot/avo-sad.webm", webp: `/assets/mascot/avo-sad.webp?${MASCOT_VER}` },
   concerned: { webm: "/assets/mascot/avo-sad.webm", webp: `/assets/mascot/avo-sad.webp?${MASCOT_VER}` },
   scratching: { webm: "/assets/mascot/avo-sad.webm", webp: `/assets/mascot/avo-sad.webp?${MASCOT_VER}` },
-  drink: { webm: "/assets/mascot/avo-drink.webm", webp: `/assets/mascot/avo-drink.webp?${MASCOT_VER}` },
-  drinking: { webm: "/assets/mascot/avo-drink.webm", webp: `/assets/mascot/avo-drink.webp?${MASCOT_VER}` },
-  water: { webm: "/assets/mascot/avo-drink.webm", webp: `/assets/mascot/avo-drink.webp?${MASCOT_VER}` },
-  hydrate: { webm: "/assets/mascot/avo-drink.webm", webp: `/assets/mascot/avo-drink.webp?${MASCOT_VER}` },
-  hydration: { webm: "/assets/mascot/avo-drink.webm", webp: `/assets/mascot/avo-drink.webp?${MASCOT_VER}` },
-  sleep: { webm: "/assets/mascot/avo-sleep.webm", webp: `/assets/mascot/avo-sleep.apng?${MASCOT_VER}` },
-  sleeping: { webm: "/assets/mascot/avo-sleep.webm", webp: `/assets/mascot/avo-sleep.apng?${MASCOT_VER}` },
-  rest: { webm: "/assets/mascot/avo-sleep.webm", webp: `/assets/mascot/avo-sleep.apng?${MASCOT_VER}` },
-  resting: { webm: "/assets/mascot/avo-sleep.webm", webp: `/assets/mascot/avo-sleep.apng?${MASCOT_VER}` },
+  drink: { webm: "/assets/mascot/avo-drink.webm", webp: `/assets/mascot/avo-thumbsup.webp?${MASCOT_VER}` },
+  drinking: { webm: "/assets/mascot/avo-drink.webm", webp: `/assets/mascot/avo-thumbsup.webp?${MASCOT_VER}` },
+  water: { webm: "/assets/mascot/avo-drink.webm", webp: `/assets/mascot/avo-thumbsup.webp?${MASCOT_VER}` },
+  hydrate: { webm: "/assets/mascot/avo-drink.webm", webp: `/assets/mascot/avo-thumbsup.webp?${MASCOT_VER}` },
+  hydration: { webm: "/assets/mascot/avo-drink.webm", webp: `/assets/mascot/avo-thumbsup.webp?${MASCOT_VER}` },
+  sleep: { webm: "/assets/mascot/avo-sleep.webm", webp: `/assets/mascot/avo-idle.webp?${MASCOT_VER}` },
+  sleeping: { webm: "/assets/mascot/avo-sleep.webm", webp: `/assets/mascot/avo-idle.webp?${MASCOT_VER}` },
+  rest: { webm: "/assets/mascot/avo-sleep.webm", webp: `/assets/mascot/avo-idle.webp?${MASCOT_VER}` },
+  resting: { webm: "/assets/mascot/avo-sleep.webm", webp: `/assets/mascot/avo-idle.webp?${MASCOT_VER}` },
   celebrate: { webm: "/assets/mascot/avo-celebrate.webm", webp: `/assets/mascot/avo-jump.webp?${MASCOT_VER}` },
   celebrating: { webm: "/assets/mascot/avo-celebrate.webm", webp: `/assets/mascot/avo-jump.webp?${MASCOT_VER}` },
   celebration: { webm: "/assets/mascot/avo-celebrate.webm", webp: `/assets/mascot/avo-jump.webp?${MASCOT_VER}` },
@@ -63,6 +64,10 @@ export default function Mascot({
   const [imgError, setImgError] = useState(false);
 
   const asset = GESTURE_ASSETS[gesture] || GESTURE_ASSETS.idle;
+
+  useEffect(() => {
+    setImgError(false);
+  }, [asset.webp]);
 
   // Fallback to MascotVectorRig if image fails to load
   if (imgError) {
@@ -88,6 +93,8 @@ export default function Mascot({
       <img
         src={asset.webp}
         alt={alt}
+        loading="lazy"
+        decoding="async"
         className="w-full h-full object-contain transition-opacity duration-200"
         style={{ filter: "drop-shadow(0 4px 10px rgba(0, 0, 0, 0.08))" }}
         onError={() => setImgError(true)}

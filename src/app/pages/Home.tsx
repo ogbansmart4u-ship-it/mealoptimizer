@@ -235,27 +235,23 @@ export default function Home() {
     }
 
     // Modal sequence rule:
-    // If the safety disclaimer has NOT been accepted yet, MedicalDisclaimerModal displays first.
-    // The tour is launched strictly upon disclaimer acceptance to prevent modal collision or audio overlap.
+    // Show disclaimer first if not accepted. Only auto-launch tour when explicitly requested (?tour=true)
+    // or on very first real signup — never ambush users with 3 stacked modals in a row!
     if (hasAcceptedDisclaimer) {
-      if (!hasSeenTour || forceTour) {
+      if (forceTour) {
+        const timer = setTimeout(() => {
+          setShowSpotlightTour(true);
+        }, 500);
+        return () => clearTimeout(timer);
+      }
+      if (!isGuest && !hasSeenTour) {
         const timer = setTimeout(() => {
           setShowSpotlightTour(true);
         }, 700);
         return () => clearTimeout(timer);
-      } else {
-        const isDone =
-          localStorage.getItem("mealoptimiza_questionnaire_completed") === "true" ||
-          localStorage.getItem("onboardingComplete") === "true";
-        if (!isDone) {
-          const timer = setTimeout(() => {
-            setShowHealthWizard(true);
-          }, 700);
-          return () => clearTimeout(timer);
-        }
       }
     }
-  }, [hasAcceptedDisclaimer]);
+  }, [hasAcceptedDisclaimer, isGuest]);
 
   useEffect(() => {
     const handleStartTour = () => {
@@ -801,26 +797,28 @@ export default function Home() {
           <button
             id="tour-food-wisdom"
             onClick={() => setActiveHomeTab("academy")}
-            className={`flex-1 py-2 sm:py-2.5 px-2 sm:px-3 rounded-xl font-semibold text-xs sm:text-sm flex items-center justify-center gap-1.5 transition-all cursor-pointer truncate ${
+            className={`flex-1 py-2 sm:py-2.5 px-2 sm:px-3 rounded-xl font-semibold text-xs sm:text-sm flex items-center justify-center gap-1.5 transition-all cursor-pointer whitespace-nowrap ${
               activeHomeTab === "academy"
                 ? "bg-[#164E3D] text-white shadow-xs"
                 : "text-stone-600 dark:text-stone-400 hover:text-stone-900 hover:bg-stone-100/60 dark:hover:bg-zinc-800/60"
             }`}
           >
             <BookOpen size={14} className="shrink-0" />
-            <span className="truncate">Food Wisdom</span>
+            <span className="sm:hidden">Wisdom</span>
+            <span className="hidden sm:inline">Food Wisdom</span>
           </button>
 
           <button
             onClick={() => setActiveHomeTab("clinical")}
-            className={`flex-1 py-2 sm:py-2.5 px-2 sm:px-3 rounded-xl font-semibold text-xs sm:text-sm flex items-center justify-center gap-1.5 transition-all cursor-pointer truncate ${
+            className={`flex-1 py-2 sm:py-2.5 px-2 sm:px-3 rounded-xl font-semibold text-xs sm:text-sm flex items-center justify-center gap-1.5 transition-all cursor-pointer whitespace-nowrap ${
               activeHomeTab === "clinical"
                 ? "bg-[#164E3D] text-white shadow-xs"
                 : "text-stone-600 dark:text-stone-400 hover:text-stone-900 hover:bg-stone-100/60 dark:hover:bg-zinc-800/60"
             }`}
           >
             <Heart size={14} className="shrink-0" />
-            <span className="truncate">Health &amp; Vitals</span>
+            <span className="sm:hidden">Vitals</span>
+            <span className="hidden sm:inline">Health &amp; Vitals</span>
           </button>
         </div>
 
@@ -1062,7 +1060,7 @@ export default function Home() {
                         </button>
                         <button
                           type="button"
-                          onClick={() => navigate("/clinical")}
+                          onClick={() => navigate("/health-report")}
                           className="flex-1 py-1.5 px-2.5 rounded-lg bg-[#164E3D] text-white font-medium text-xs hover:bg-[#113E30] text-center cursor-pointer"
                         >
                           Export Doctor PDF 📄
@@ -1212,27 +1210,29 @@ export default function Home() {
             {/* Weekly Consistency & Market Sync */}
             {dashboardPrefs.showWeekly && (
               <div className="glass-card rounded-3xl p-4 shadow-lg">
-                <div className="flex items-center justify-between mb-3">
-                  <div className="flex items-center gap-2">
-                    <Calendar className="h-4 w-4 text-[#126778] dark:text-teal-300" />
-                    <span className="text-xs font-black text-gray-900 dark:text-white uppercase tracking-wider">
+                <div className="flex items-center justify-between gap-2 mb-3">
+                  <div className="flex items-center gap-1.5 min-w-0">
+                    <Calendar className="h-4 w-4 text-[#126778] dark:text-teal-300 shrink-0" />
+                    <span className="text-xs font-black text-gray-900 dark:text-white uppercase tracking-wider truncate">
                       {t('home.weeklyConsistency')}
                     </span>
                   </div>
-                  <div className="flex items-center gap-2.5">
+                  <div className="flex items-center gap-2 shrink-0">
                     <button
+                      type="button"
                       onClick={() => navigate("/logs", { state: { openAdd: true } })}
-                      className="text-xs font-black text-[#126778] dark:text-teal-300 hover:underline flex items-center gap-0.5 cursor-pointer bg-teal-50 dark:bg-teal-950/60 px-2 py-0.5 rounded-lg border border-teal-200/60 dark:border-teal-800/60"
+                      className="text-[11px] font-black text-[#126778] dark:text-teal-300 hover:underline flex items-center gap-1 cursor-pointer bg-teal-50 dark:bg-teal-950/60 px-2.5 py-1 rounded-lg border border-teal-200/60 dark:border-teal-800/60 whitespace-nowrap"
                     >
-                      <Plus size={11} />
-                      <span>+ Custom Entry</span>
+                      <Plus size={11} className="shrink-0" />
+                      <span>Custom</span>
                     </button>
                     <button
+                      type="button"
                       onClick={() => navigate("/logs")}
-                      className="text-xs font-bold text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white flex items-center gap-0.5 cursor-pointer"
+                      className="text-[11px] font-bold text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white flex items-center gap-0.5 cursor-pointer whitespace-nowrap"
                     >
                       <span>{t('home.viewAll')}</span>
-                      <ChevronRight className="h-3.5 w-3.5" />
+                      <ChevronRight className="h-3.5 w-3.5 shrink-0" />
                     </button>
                   </div>
                 </div>

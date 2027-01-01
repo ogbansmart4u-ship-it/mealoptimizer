@@ -1,15 +1,10 @@
 import { Outlet } from "react-router";
-import BottomNav from "./BottomNav";
-import QuickActionsFAB from "./QuickActionsFAB";
 
+// BottomNav and QuickActions are rendered once at the RootLayout level in routes.tsx.
 export default function AppLayout() {
   return (
-    <>
-      <div className="pb-24">
-        <Outlet />
-      </div>
-      <QuickActionsFAB />
-      <BottomNav />
-    </>
+    <div className="pb-24 lg:pb-8 lg:pl-60">
+      <Outlet />
+    </div>
   );
 }

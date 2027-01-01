@@ -2208,20 +2208,20 @@ export default function Recipe() {
         </div>
 
         {/* Top View Switcher: Clinical Recipes vs African Swap Engine vs Fruits & Greens */}
-        <div className="max-w-2xl mx-auto mt-3 bg-stone-100 dark:bg-stone-800/80 p-1 rounded-2xl flex gap-1 border border-stone-200/60 dark:border-stone-700/60 shadow-xs">
+        <div className="max-w-2xl mx-auto mt-3 bg-stone-100 dark:bg-stone-800/80 p-1 rounded-2xl grid grid-cols-3 gap-1 border border-stone-200/60 dark:border-stone-700/60 shadow-xs">
           <button
             type="button"
             onClick={() => {
               triggerHaptic("light");
               setActiveView("recipes");
             }}
-            className={`flex-1 py-2 px-2.5 rounded-xl text-xs font-semibold transition-all flex items-center justify-center gap-1 cursor-pointer truncate ${
+            className={`py-2 px-1.5 rounded-xl text-[11px] sm:text-xs font-semibold transition-all flex items-center justify-center gap-1 cursor-pointer whitespace-nowrap ${
               activeView === "recipes"
                 ? "bg-[#164E3D] text-white shadow-xs"
                 : "text-stone-600 dark:text-stone-300 hover:text-stone-900 dark:hover:text-white"
             }`}
           >
-            <span>🍲 {t('recipe.title')} ({recipes.length})</span>
+            <span>🍲 Recipes ({recipes.length})</span>
           </button>
 
           <button
@@ -2230,14 +2230,14 @@ export default function Recipe() {
               triggerHaptic("light");
               setActiveView("swaps");
             }}
-            className={`flex-1 py-2 px-2.5 rounded-xl text-xs font-semibold transition-all flex items-center justify-center gap-1 cursor-pointer truncate ${
+            className={`py-2 px-1.5 rounded-xl text-[11px] sm:text-xs font-semibold transition-all flex items-center justify-center gap-1 cursor-pointer whitespace-nowrap ${
               activeView === "swaps"
                 ? "bg-[#164E3D] text-white shadow-xs"
                 : "text-stone-600 dark:text-stone-300 hover:text-stone-900 dark:hover:text-white"
             }`}
           >
-            <Sparkles size={13} className="text-amber-300 shrink-0" />
-            <span>{t('recipe.swapEngine')} 🔄</span>
+            <Sparkles size={12} className="text-amber-300 shrink-0" />
+            <span>Swaps</span>
           </button>
 
           <button
@@ -2246,13 +2246,13 @@ export default function Recipe() {
               triggerHaptic("light");
               setActiveView("fruits_veggies");
             }}
-            className={`flex-1 py-2 px-2.5 rounded-xl text-xs font-semibold transition-all flex items-center justify-center gap-1 cursor-pointer truncate ${
+            className={`py-2 px-1.5 rounded-xl text-[11px] sm:text-xs font-semibold transition-all flex items-center justify-center gap-1 cursor-pointer whitespace-nowrap ${
               activeView === "fruits_veggies"
                 ? "bg-[#164E3D] text-white shadow-xs"
                 : "text-stone-600 dark:text-stone-300 hover:text-stone-900 dark:hover:text-white"
             }`}
           >
-            <span>🥗 {t('recipe.fruitsGreens')} 🍏</span>
+            <span>🥗 Produce</span>
           </button>
         </div>
 
@@ -2263,25 +2263,25 @@ export default function Recipe() {
         <div className="max-w-2xl mx-auto mt-3 bg-gradient-to-br from-[#164E3D] via-[#1B5E4A] to-[#124233] rounded-3xl p-4 sm:p-5 text-white shadow-sm border border-emerald-800/40 relative overflow-hidden group">
           <div className="absolute -top-12 -right-12 w-44 h-44 rounded-full bg-emerald-400/10 blur-3xl pointer-events-none" />
           
-          <div className="flex items-start justify-between gap-3 relative z-10">
-            <div className="flex items-center gap-3">
-              <div className="p-2 bg-white/15 backdrop-blur-md rounded-2xl border border-white/20 text-2xl shrink-0 shadow-xs">
-                <Mascot gesture="clapping" size={36} />
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 relative z-10">
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="p-1.5 bg-white/15 backdrop-blur-md rounded-2xl border border-white/20 shrink-0 shadow-xs">
+                <Mascot gesture="clapping" size={34} />
               </div>
-              <div>
-                <div className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-amber-400/95 text-stone-950 text-xs font-semibold uppercase tracking-wider shadow-xs">
-                  <Sparkles size={11} /> AI Recipe Studio
+              <div className="min-w-0">
+                <div className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-400/95 text-stone-950 text-[10px] font-black uppercase tracking-wider shadow-xs">
+                  <Sparkles size={10} /> AI Recipe Studio
                 </div>
-                <h2 className="text-sm sm:text-base font-bold leading-tight text-white mt-1">
+                <h2 className="text-sm sm:text-base font-bold leading-snug text-white mt-1">
                   Create Balanced African Meals 🍲
                 </h2>
-                <p className="text-xs text-emerald-100/90 leading-tight mt-0.5">
-                  50% Greens &amp; Veggies · 25% Protein · 25% Complex Carbs
+                <p className="text-[11px] text-emerald-100/90 leading-snug mt-0.5">
+                  50% Greens · 25% Protein · 25% Complex Carbs
                 </p>
               </div>
             </div>
 
-            <div className="flex items-center gap-1.5 shrink-0">
+            <div className="flex items-center gap-1.5 flex-wrap sm:flex-nowrap shrink-0">
               <button
                 type="button"
                 onClick={() => {
@@ -2297,11 +2297,11 @@ export default function Recipe() {
                   });
                   setIsGlycemicModalOpen(true);
                 }}
-                className="px-2.5 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-white font-medium text-xs shadow-xs active:scale-95 transition-all flex items-center gap-1.5 border border-white/20 cursor-pointer"
+                className="px-2.5 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-white font-semibold text-[11px] shadow-xs active:scale-95 transition-all flex items-center gap-1 border border-white/20 cursor-pointer whitespace-nowrap"
                 title="Simulate 3-Hour CGM Glycemic Curve"
               >
-                <TrendingUp size={14} className="text-amber-300" />
-                <span className="hidden sm:inline">Blood Sugar Curve</span>
+                <TrendingUp size={13} className="text-amber-300 shrink-0" />
+                <span>Swallow Swap</span>
               </button>
 
               <button
@@ -2311,11 +2311,11 @@ export default function Recipe() {
                   try { triggerHaptic("medium"); } catch {}
                   setIsDoctorExportOpen(true);
                 }}
-                className="px-2.5 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-white font-medium text-xs shadow-xs active:scale-95 transition-all flex items-center gap-1.5 border border-white/20 cursor-pointer"
+                className="px-2.5 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-white font-semibold text-[11px] shadow-xs active:scale-95 transition-all flex items-center gap-1 border border-white/20 cursor-pointer whitespace-nowrap"
                 title="Certified Doctor Nutrition Summary Report"
               >
-                <Stethoscope size={14} className="text-emerald-300" />
-                <span className="hidden sm:inline">Doctor PDF</span>
+                <Stethoscope size={13} className="text-emerald-300 shrink-0" />
+                <span>Doctor PDF</span>
               </button>
 
               <button
@@ -2325,9 +2325,9 @@ export default function Recipe() {
                   try { triggerHaptic("medium"); } catch {}
                   setIsScannerOpen(true);
                 }}
-                className="px-3 py-2 rounded-xl bg-[#D97706] hover:bg-[#B45309] text-white font-semibold text-xs shadow-xs active:scale-95 transition-all flex items-center gap-1.5 cursor-pointer"
+                className="px-2.5 py-2 rounded-xl bg-[#D97706] hover:bg-[#B45309] text-white font-bold text-[11px] shadow-xs active:scale-95 transition-all flex items-center gap-1 cursor-pointer whitespace-nowrap"
               >
-                <CameraIcon size={14} />
+                <CameraIcon size={13} className="shrink-0" />
                 <span>Scan Plate</span>
               </button>
             </div>
@@ -2366,7 +2366,7 @@ export default function Recipe() {
           </div>
 
           {/* Fast-Prompt Chips */}
-          <div className="flex items-center gap-1.5 overflow-x-auto pt-2.5 pb-1 visible-scrollbar-x relative z-10 text-xs">
+          <div className="flex items-center gap-1.5 overflow-x-auto pt-2.5 pb-1 scrollbar-none relative z-10 text-xs">
             <span className="text-xs font-semibold text-emerald-200 uppercase tracking-wide shrink-0">Try 1-Tap:</span>
             {[
               { label: "KDIGO Yam Porridge 🍲", prompt: "KDIGO Leached Yam Porridge (Renal-Safe)" },
@@ -2478,7 +2478,7 @@ export default function Recipe() {
         {/* ============================================================ */}
         <div className="space-y-2">
           {/* Main Clinical Tags */}
-          <div className="flex items-center gap-1.5 overflow-x-auto pb-1.5 visible-scrollbar-x -mx-4 px-4 sm:mx-0 sm:px-0">
+          <div className="flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-none -mx-4 px-4 sm:mx-0 sm:px-0">
             {[
               { id: "all", label: t('recipe.tag.all'), icon: "✨" },
               { id: "diabetic-friendly", label: t('recipe.tag.diabetic'), icon: "🩸" },
@@ -2530,34 +2530,7 @@ export default function Recipe() {
             })}
           </div>
 
-          {/* Secondary Meal Time Filter */}
-          <div className="flex items-center gap-1 overflow-x-auto pb-1.5 visible-scrollbar-x -mx-4 px-4 sm:mx-0 sm:px-0">
-            {[
-              { id: "all", label: "All Types" },
-              { id: "breakfast", label: "🍳 Breakfast" },
-              { id: "lunch", label: "🍲 Lunch & Swallows" },
-              { id: "dinner", label: "🌙 Light Dinners" },
-              { id: "snack", label: "🥤 Snacks & Elixirs" },
-            ].map((cat) => (
-              <button
-                key={cat.id}
-                onClick={() => {
-                  triggerHaptic("light");
-                  setSelectedMealCategory(cat.id as any);
-                }}
-                className={`px-3 py-1 rounded-xl text-xs font-semibold shrink-0 transition-all cursor-pointer ${
-                  selectedMealCategory === cat.id
-                    ? "bg-[#164E3D] text-white font-bold shadow-xs"
-                    : "bg-white/80 dark:bg-[#171E1B]/80 text-stone-600 dark:text-stone-300 hover:bg-white border border-stone-200/60 dark:border-stone-800/60"
-                }`}
-              >
-                {cat.label}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        {/* Meal Type Filter Tabs */}
+        {/* Clean Single Meal-Time Filter Row (Removed redundant duplicate filter strip) */}
         <div className="flex bg-stone-100 dark:bg-stone-800/80 p-1 rounded-2xl border border-stone-200/60 dark:border-stone-700/60 shadow-xs gap-1">
           {(["all", "breakfast", "lunch", "dinner", "snack"] as const).map((cat) => (
             <button
@@ -2566,15 +2539,16 @@ export default function Recipe() {
                 triggerHaptic("light");
                 setSelectedMealCategory(cat);
               }}
-              className={`flex-1 py-1.5 rounded-xl text-xs font-semibold capitalize transition-all cursor-pointer ${
+              className={`flex-1 py-1.5 rounded-xl text-[11px] sm:text-xs font-semibold capitalize transition-all cursor-pointer whitespace-nowrap ${
                 selectedMealCategory === cat
                   ? "bg-white dark:bg-[#171E1B] text-[#164E3D] dark:text-emerald-400 shadow-xs"
                   : "text-stone-500 hover:text-stone-900 dark:hover:text-stone-100"
               }`}
             >
-              {cat === "all" ? "All Meals" : cat}
+              {cat === "all" ? "All" : cat}
             </button>
           ))}
+        </div>
         </div>
 
         {/* Location Selector Component */}
@@ -3586,7 +3560,7 @@ export default function Recipe() {
         </DialogContent>
       </Dialog>
 
-      {/* 📷 10X Upgrade: 9-Inch AR Plate Scanner & Calibrator Modal */}
+      {/* 📷 10X Upgrade: 9-Inch AR Plate Scanner & Calibrator Modal (Triggered from Studio bar & Center + Dock) */}
       {isScannerOpen && (
         <Suspense fallback={null}>
           <PlateScannerModal
@@ -3600,19 +3574,6 @@ export default function Recipe() {
           />
         </Suspense>
       )}
-
-      {/* 📷 Floating AR Scanner Trigger Button */}
-      <button
-        onClick={() => {
-          try { triggerHaptic("medium"); } catch {}
-          setIsScannerOpen(true);
-        }}
-        className="fixed bottom-24 right-4 z-40 px-4 py-3 bg-gradient-to-r from-teal-500 to-emerald-400 text-slate-950 font-black text-xs rounded-2xl shadow-2xl border-2 border-white/60 hover:scale-105 active:scale-95 transition-all flex items-center gap-2 cursor-pointer backdrop-blur-md"
-        title="Scan plate with 9-inch AR Calibrator"
-      >
-        <CameraIcon size={16} />
-        <span className="tracking-wide">Scan Plate (AR)</span>
-      </button>
 
       {/* 📈 10X Upgrade: Postprandial CGM Glycemic Curve & Biomarker Simulator Modal */}
       {isGlycemicModalOpen && (
@@ -3655,27 +3616,6 @@ export default function Recipe() {
           />
         </Suspense>
       )}
-
-      {/* 🥑 10X Upgrade: Floating What If? Swallow Swap & Spike Simulator Trigger Button */}
-      <button
-        onClick={() => {
-          try { triggerHaptic("medium"); } catch {}
-          setGlycemicTargetMeal({
-            name: "Afro-Metabolic 9-Inch Plate",
-            emoji: "🥗",
-            carbs: 52,
-            fiber: 14,
-            protein: 30,
-            fats: 10,
-          });
-          setIsGlycemicModalOpen(true);
-        }}
-        className="fixed bottom-24 left-4 z-40 px-3.5 py-2.5 bg-gradient-to-r from-emerald-950/95 via-slate-950/95 to-teal-950/95 hover:opacity-100 text-emerald-300 font-black text-xs rounded-2xl shadow-2xl border border-emerald-500/50 hover:scale-105 active:scale-95 transition-all flex items-center gap-2 cursor-pointer backdrop-blur-md"
-        title="Simulate Swallow Swaps & Flatten Blood Sugar Spikes"
-      >
-        <span className="text-sm">🥑</span>
-        <span className="tracking-wide text-white">Swallow Swap Simulator</span>
-      </button>
     </div>
   );
 }

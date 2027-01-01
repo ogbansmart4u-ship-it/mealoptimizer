@@ -195,6 +195,7 @@ function RootLayout() {
           exit="exit"
           transition={{ duration, ease: EASE }}
           transformTemplate={restlessTransform}
+          className={showNav ? "lg:pl-60" : undefined}
         >
           <Suspense fallback={<PageLoader />}>{outlet}</Suspense>
         </motion.div>
@@ -330,11 +331,7 @@ export const router = createBrowserRouter([
   },
   {
     path: "/upgrade",
-    element: (
-      <ProtectedRoute>
-        <UpgradePro />
-      </ProtectedRoute>
-    ),
+    element: <UpgradePro />,
   },
   {
     path: "/health-report",

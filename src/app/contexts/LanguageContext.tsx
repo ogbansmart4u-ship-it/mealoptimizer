@@ -191,6 +191,7 @@ const translations: Translations = {
   'home.yourLocation': { en: 'Your Location', es: 'Tu ubicación', fr: 'Votre emplacement', yo: 'Ibùdó Rẹ', ig: 'Ọnọdụ Gị', ha: 'Wurinka', pcm: 'Your Current City / Country 📍' },
   'home.recommendedMeal': { en: "Today's Recommended Meal:", es: 'Comida recomendada de hoy:', fr: 'Repas recommandé du jour :', yo: 'Oúnjẹ Àbá Òní:', ig: 'Nri A Kwadoro Taa:', ha: 'Abincin da aka Ba da Shawara Yau:', pcm: "Recommended Food for Today:" },
   'home.thisWeeksMeals': { en: "This Week's Meals", es: 'Comidas de esta semana', fr: 'Repas de cette semaine', yo: 'Oúnjẹ Ọ̀sẹ̀ Yìí', ig: 'Nri Izu A', ha: 'Abincin Wannan Mako', pcm: "Food for This Week" },
+  'home.weeklyConsistency': { en: 'Weekly Consistency', es: 'Constancia semanal', fr: 'Régularité hebdomadaire', yo: 'Ìdúróṣinṣin Ọ̀sẹ̀', ig: 'Nkwụsi Ike Kwa Izu', ha: 'Daidaiton Mako', pcm: 'Weekly Consistency' },
   'home.viewAll': { en: 'View All', es: 'Ver todo', fr: 'Tout voir', yo: 'Wo Gbogbo Rẹ̀', ig: 'Lelee Ihe Niile', ha: 'Duba Duka', pcm: 'See Everything' },
   'home.ofDailyGoal': { en: 'OF DAILY GOAL', es: 'DE LA META DIARIA', fr: 'DE L’OBJECTIF QUOTIDIEN', yo: 'NÍNÚ IBI-AFẸ̀DE OJOOJÚMỌ́', ig: 'NKE EBUMNUCHE KWA ỤBỌCHỊ', ha: 'NA MANUFAR YAU DA KULLUM', pcm: 'FOR TODAY TARGET' },
   'home.tapForDetails': { en: 'Tap for details', es: 'Toca para ver detalles', fr: 'Touchez pour les détails', yo: 'Tẹ fún àwọn àlàyé', ig: 'Pịa maka nkọwa', ha: 'Danna don cikakken bayani', pcm: 'Tap make you see details' },
@@ -1054,6 +1055,10 @@ const translations: Translations = {
   'recipe.tag.prostate': { en: 'Prostate Health', es: 'Salud de próstata', fr: 'Santé de la prostate', yo: 'Ìlera Prostate', ig: 'Ahụike Prostate', ha: 'Lafiyar Prostate', pcm: 'Prostate Health' },
   'recipe.tag.pregnancy': { en: 'Maternal & Recovery', es: 'Materno y recuperación', fr: 'Maternité et récupération', yo: 'Ìlera Ìyá & Ìwòsàn', ig: 'Ahụike Nne & Ngbake', ha: 'Lafiyar Uwa da Warkewa', pcm: 'Maternal & Recovery' },
   'recipe.tag.hypertension': { en: 'Hypertension Safe', es: 'Seguro para hipertensión', fr: 'Sécurisé pour hypertension', yo: 'Àìléwu Ẹ̀jẹ̀ Ríru', ig: 'Nchekwa Ọbara Mgbali Elu', ha: 'Amintaccen Hawan Jini', pcm: 'BP Safe' },
+  'recipe.tag.pcos': { en: 'PCOS Safe', es: 'Apto para SOP', fr: 'Adapté SOPK', yo: 'Àìléwu PCOS', ig: 'Nchekwa PCOS', ha: 'Amintaccen PCOS', pcm: 'PCOS Safe' },
+  'recipe.tag.highProtein': { en: 'High Protein', es: 'Alto en proteína', fr: 'Riche en protéines', yo: 'Protein Púpọ̀', ig: 'Protein Dị Elu', ha: 'Mai Yawan Furotin', pcm: 'High Protein' },
+  'recipe.tag.weightLoss': { en: 'Weight Loss', es: 'Pérdida de peso', fr: 'Perte de poids', yo: 'Ìdínkù Ìwúwo', ig: 'Mbelata Ibu', ha: 'Rage Nauyi', pcm: 'Weight Loss' },
+  'recipe.tag.favorites': { en: 'Saved', es: 'Guardados', fr: 'Favoris', yo: 'Àwọn Ààyò', ig: 'Echekwara', ha: 'Ajiyayyu', pcm: 'Saved' },
 
   // ==========================================
   // BATCH 2: 3-IN-1 METABOLIC CALCULATORS

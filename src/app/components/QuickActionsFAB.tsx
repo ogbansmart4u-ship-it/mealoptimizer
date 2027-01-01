@@ -28,6 +28,37 @@ export default function QuickActionsFAB() {
     });
     return () => unsub();
   }, []);
+
+  // Listen to center (+) button in BottomNav / Sidebar so there is zero floating FAB clutter over content!
+  useEffect(() => {
+    const handleOpen = () => {
+      triggerHaptic("medium");
+      setIsOpen((prev) => !prev);
+    };
+    const handleOpenSarah = () => {
+      setIsOpen(false);
+      setShowSarahConcierge(true);
+    };
+    const handleOpenScanner = () => {
+      setIsOpen(false);
+      setShowARPlateScanner(true);
+    };
+    const handleOpenSwallow = () => {
+      setIsOpen(false);
+      setShowSwallowSwap(true);
+    };
+    window.addEventListener("mealoptimiza:open-quick-actions", handleOpen);
+    window.addEventListener("mealoptimiza:open-sarah", handleOpenSarah);
+    window.addEventListener("mealoptimiza:open-scanner", handleOpenScanner);
+    window.addEventListener("mealoptimiza:open-swallow-swap", handleOpenSwallow);
+    return () => {
+      window.removeEventListener("mealoptimiza:open-quick-actions", handleOpen);
+      window.removeEventListener("mealoptimiza:open-sarah", handleOpenSarah);
+      window.removeEventListener("mealoptimiza:open-scanner", handleOpenScanner);
+      window.removeEventListener("mealoptimiza:open-swallow-swap", handleOpenSwallow);
+    };
+  }, []);
+
   const [showWhatsAppModal, setShowWhatsAppModal] = useState(false);
   const [showVoiceModal, setShowVoiceModal] = useState(false);
   const [showScannerModal, setShowScannerModal] = useState(false);
@@ -35,147 +66,134 @@ export default function QuickActionsFAB() {
   const [showSwallowSwap, setShowSwallowSwap] = useState(false);
   const [showSarahConcierge, setShowSarahConcierge] = useState(false);
 
-  const toggleMenu = () => {
-    triggerHaptic("medium");
-    setIsOpen(!isOpen);
-  };
-
   return (
     <>
-      {/* 🌟 10X FLOATING ACTION BUTTON CONTAINER */}
-      <div 
-        id="tour-fab-actions" 
-        className={`fixed right-4 sm:right-6 z-[60] select-none transition-all duration-300 ${
-          isVoiceActive ? "bottom-36 sm:bottom-40" : "bottom-22"
-        }`}
-      >
-        {/* Expanded 3 Curated Glassmorphic Action Items */}
-        {isOpen && (
-          <div className="absolute bottom-16 right-0 flex flex-col gap-2.5 mb-2 items-end z-10">
-            {/* Action 1: Ask Sarah AI Voice Companion */}
-            <button
-              type="button"
-              onClick={() => {
-                triggerHaptic("medium");
-                setIsOpen(false);
-                setShowSarahConcierge(true);
-              }}
-              className="group bg-stone-900/95 dark:bg-stone-900/95 text-white rounded-2xl pl-4 pr-3 py-2.5 shadow-2xl border border-stone-700/80 hover:scale-[1.02] active:scale-98 transition-all flex items-center gap-3 cursor-pointer"
-            >
-              <div className="text-right">
-                <span className="text-xs font-bold block leading-tight text-white group-hover:text-amber-300 transition-colors">
-                  Ask Sarah AI Voice
-                </span>
-                <span className="text-xs text-stone-400 font-medium block">
-                  Food advice &amp; meal tips
-                </span>
-              </div>
-              <div className="w-10 h-10 rounded-xl bg-white/10 border border-white/20 flex items-center justify-center text-lg shadow-inner group-hover:scale-110 transition-transform shrink-0">
-                👩🏾‍💼
-              </div>
-            </button>
-
-            {/* Action 2: Snap Plate (9-Inch AR Plate Calibrator) */}
-            <button
-              type="button"
-              onClick={() => {
-                triggerHaptic("medium");
-                setIsOpen(false);
-                setShowARPlateScanner(true);
-              }}
-              className="group bg-[#164E3D] hover:bg-[#113E30] text-white rounded-2xl pl-4 pr-3 py-2.5 shadow-2xl border border-emerald-400/30 hover:scale-[1.02] active:scale-98 transition-all flex items-center gap-3 cursor-pointer"
-            >
-              <div className="text-right">
-                <span className="text-xs font-bold block leading-tight text-white group-hover:text-emerald-200 transition-colors">
-                  Snap Plate (AR)
-                </span>
-                <span className="text-xs text-emerald-200/90 font-medium block">
-                  9-Inch Plate Calibrator
-                </span>
-              </div>
-              <div className="w-10 h-10 rounded-xl bg-white/20 border border-white/30 flex items-center justify-center shadow-inner group-hover:scale-110 transition-transform shrink-0">
-                <Camera size={18} className="text-white" />
-              </div>
-            </button>
-
-            {/* Action 3: Swallow Swap & Spike Simulator */}
-            <button
-              type="button"
-              onClick={() => {
-                triggerHaptic("medium");
-                setIsOpen(false);
-                setShowSwallowSwap(true);
-              }}
-              className="group bg-gradient-to-r from-emerald-950/95 via-slate-900/95 to-teal-950/95 hover:opacity-100 text-white rounded-2xl pl-4 pr-3 py-2.5 shadow-2xl border border-emerald-400/40 hover:scale-[1.02] active:scale-98 transition-all flex items-center gap-3 cursor-pointer"
-            >
-              <div className="text-right">
-                <span className="text-xs font-bold block leading-tight text-white group-hover:text-emerald-300 transition-colors">
-                  Swallow Swap 🥑
-                </span>
-                <span className="text-xs text-emerald-200/90 font-medium block">
-                  Flatten blood sugar spikes
-                </span>
-              </div>
-              <div className="w-10 h-10 rounded-xl bg-white/10 border border-white/20 flex items-center justify-center text-lg shadow-inner group-hover:scale-110 transition-transform shrink-0">
-                🥑
-              </div>
-            </button>
-
-            {/* Action 4: WhatsApp 1-Tap Food Logger */}
-            <button
-              type="button"
-              onClick={() => {
-                triggerHaptic("medium");
-                setIsOpen(false);
-                setShowWhatsAppModal(true);
-              }}
-              className="group bg-[#25D366] hover:bg-[#1EBE5D] text-slate-950 rounded-2xl pl-4 pr-3 py-2.5 shadow-2xl border border-white/30 hover:scale-[1.02] active:scale-98 transition-all flex items-center gap-3 cursor-pointer"
-            >
-              <div className="text-right">
-                <span className="text-xs font-bold block leading-tight text-slate-950 transition-colors">
-                  WhatsApp AI Bot
-                </span>
-                <span className="text-xs text-slate-900/80 font-medium block">
-                  Snap &amp; text meals in chat
-                </span>
-              </div>
-              <div className="w-10 h-10 rounded-xl bg-black/10 border border-black/10 flex items-center justify-center shadow-inner group-hover:scale-110 transition-transform shrink-0">
-                <MessageSquare size={18} className="text-slate-950" />
-              </div>
-            </button>
-          </div>
-        )}
-
-        {/* 🌟 MAIN GLOWING SARAH AI FLOATING TRIGGER */}
-        <button
-          type="button"
-          onClick={toggleMenu}
-          className={`w-13 h-13 sm:w-14 sm:h-14 rounded-full shadow-2xl flex items-center justify-center transition-all duration-300 hover:scale-105 active:scale-95 cursor-pointer border-2 border-white/90 ring-4 relative ${
-            isOpen
-              ? "bg-stone-900 rotate-90 ring-stone-700/50 text-white"
-              : "bg-[#164E3D] hover:bg-[#113E30] ring-[#164E3D]/30 text-white shadow-[#164E3D]/30"
-          }`}
-          aria-label={isOpen ? "Close quick actions" : "Open Sarah AI Quick Actions"}
+      {/* 🌟 10X CLEAN QUICK ACTIONS SHEET (Triggered from Center + Dock Button — Zero Floating Overlap!) */}
+      {isOpen && (
+        <div
+          id="tour-fab-actions"
+          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-4 bg-slate-950/55 backdrop-blur-xs animate-in fade-in duration-150"
+          onClick={() => setIsOpen(false)}
         >
-          {isOpen ? (
-            <X className="h-6 w-6 text-white" />
-          ) : (
-            <div className="relative flex items-center justify-center">
-              <span className="text-2xl leading-none select-none">👩🏾‍💼</span>
-              <span className="absolute -top-1 -right-1.5 w-3 h-3 bg-emerald-400 rounded-full border-2 border-[#164E3D] animate-ping" />
-              <span className="absolute -top-1 -right-1.5 w-3 h-3 bg-emerald-400 rounded-full border-2 border-[#164E3D]" />
-            </div>
-          )}
-        </button>
-
-        {/* Ambient Dark Backdrop */}
-        {isOpen && (
           <div
-            className="fixed inset-0 bg-slate-950/40 backdrop-blur-xs z-0"
-            onClick={() => setIsOpen(false)}
-          />
-        )}
-      </div>
+            className={`w-full max-w-sm rounded-3xl bg-white dark:bg-[#171E1B] border border-stone-200 dark:border-white/10 shadow-2xl p-4 space-y-2.5 ${
+              isVoiceActive ? "mb-24 sm:mb-0" : "mb-20 sm:mb-0"
+            }`}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between px-1 pb-1 border-b border-stone-100 dark:border-white/10">
+              <div className="flex items-center gap-2">
+                <Sparkles size={15} className="text-[#164E3D] dark:text-emerald-400" />
+                <span className="text-xs font-black uppercase tracking-wider text-stone-800 dark:text-stone-100">
+                  Quick Log &amp; AI Tools
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsOpen(false)}
+                className="p-1.5 rounded-full bg-stone-100 dark:bg-white/10 text-stone-600 dark:text-stone-300 hover:bg-stone-200 cursor-pointer"
+                aria-label="Close quick actions"
+              >
+                <X size={15} />
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 gap-2">
+              {/* Action 1: Ask Sarah AI Voice Companion */}
+              <button
+                type="button"
+                onClick={() => {
+                  triggerHaptic("medium");
+                  setIsOpen(false);
+                  setShowSarahConcierge(true);
+                }}
+                className="group w-full bg-[#164E3D] hover:bg-[#113E30] text-white rounded-2xl p-3 shadow-sm border border-emerald-400/20 transition-all flex items-center gap-3 cursor-pointer text-left"
+              >
+                <div className="w-10 h-10 rounded-xl bg-white/15 border border-white/25 flex items-center justify-center shrink-0">
+                  <Mic size={18} className="text-amber-300" />
+                </div>
+                <div className="flex-1 min-w-0">
+                  <span className="text-xs font-black block leading-tight text-white">
+                    Ask Sarah AI Voice
+                  </span>
+                  <span className="text-[11px] text-emerald-100/90 font-medium block">
+                    Food advice &amp; meal tips (EN / Pidgin)
+                  </span>
+                </div>
+              </button>
+
+              {/* Action 2: Snap Plate (9-Inch AR Plate Calibrator) */}
+              <button
+                type="button"
+                onClick={() => {
+                  triggerHaptic("medium");
+                  setIsOpen(false);
+                  setShowARPlateScanner(true);
+                }}
+                className="group w-full bg-emerald-50 dark:bg-emerald-950/40 hover:bg-emerald-100/80 dark:hover:bg-emerald-950/60 text-stone-900 dark:text-white rounded-2xl p-3 border border-emerald-200/80 dark:border-emerald-800/60 transition-all flex items-center gap-3 cursor-pointer text-left"
+              >
+                <div className="w-10 h-10 rounded-xl bg-[#164E3D] text-white flex items-center justify-center shrink-0">
+                  <Camera size={18} />
+                </div>
+                <div className="flex-1 min-w-0">
+                  <span className="text-xs font-black block leading-tight">
+                    Snap Plate (AR Scanner)
+                  </span>
+                  <span className="text-[11px] text-stone-600 dark:text-stone-300 font-medium block">
+                    9-Inch African Plate Calibrator
+                  </span>
+                </div>
+              </button>
+
+              {/* Action 3: Swallow Swap & Spike Simulator */}
+              <button
+                type="button"
+                onClick={() => {
+                  triggerHaptic("medium");
+                  setIsOpen(false);
+                  setShowSwallowSwap(true);
+                }}
+                className="group w-full bg-amber-50/80 dark:bg-amber-950/30 hover:bg-amber-100/80 dark:hover:bg-amber-950/50 text-stone-900 dark:text-white rounded-2xl p-3 border border-amber-200/80 dark:border-amber-800/50 transition-all flex items-center gap-3 cursor-pointer text-left"
+              >
+                <div className="w-10 h-10 rounded-xl bg-amber-500/20 border border-amber-500/30 flex items-center justify-center text-lg shrink-0">
+                  🥑
+                </div>
+                <div className="flex-1 min-w-0">
+                  <span className="text-xs font-black block leading-tight">
+                    Swallow Swap Simulator
+                  </span>
+                  <span className="text-[11px] text-stone-600 dark:text-stone-300 font-medium block">
+                    Flatten post-meal blood sugar spikes
+                  </span>
+                </div>
+              </button>
+
+              {/* Action 4: WhatsApp 1-Tap Food Logger */}
+              <button
+                type="button"
+                onClick={() => {
+                  triggerHaptic("medium");
+                  setIsOpen(false);
+                  setShowWhatsAppModal(true);
+                }}
+                className="group w-full bg-[#25D366]/15 hover:bg-[#25D366]/25 text-stone-900 dark:text-white rounded-2xl p-3 border border-[#25D366]/40 transition-all flex items-center gap-3 cursor-pointer text-left"
+              >
+                <div className="w-10 h-10 rounded-xl bg-[#25D366] text-slate-950 flex items-center justify-center shrink-0">
+                  <MessageSquare size={18} />
+                </div>
+                <div className="flex-1 min-w-0">
+                  <span className="text-xs font-black block leading-tight">
+                    WhatsApp AI Bot
+                  </span>
+                  <span className="text-[11px] text-stone-600 dark:text-stone-300 font-medium block">
+                    Snap &amp; voice-log meals in WhatsApp
+                  </span>
+                </div>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Floating Modals */}
       <WhatsAppConnectDialog

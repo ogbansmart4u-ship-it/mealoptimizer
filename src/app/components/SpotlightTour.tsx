@@ -12,6 +12,7 @@ import {
   Play
 } from "lucide-react";
 import Mascot from "./Mascot";
+import SarahAvatar from "./SarahAvatar";
 import { triggerConfetti, triggerHaptic } from "../utils/celebration";
 import { speakWithSarah, stopSarahSpeech } from "../services/voiceService";
 
@@ -355,7 +356,11 @@ export default function SpotlightTour({ isOpen, onClose }: SpotlightTourProps) {
           {/* Main Card Content */}
           <div className="flex items-start gap-3.5 mb-3.5">
             <div className="shrink-0 p-1 rounded-2xl bg-emerald-50/70 dark:bg-emerald-950/40 border border-emerald-100 dark:border-emerald-900/30 shadow-xs">
-              <Mascot gesture={step.mascotGesture} size={54} />
+              {currentStep === 0 ? (
+                <SarahAvatar isSpeaking={isPlayingAudio} size={54} />
+              ) : (
+                <Mascot gesture={step.mascotGesture} size={54} />
+              )}
             </div>
 
             <div className="flex-1 min-w-0">

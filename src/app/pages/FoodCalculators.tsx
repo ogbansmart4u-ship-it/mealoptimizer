@@ -130,22 +130,22 @@ export default function FoodCalculators() {
     <div className="min-h-screen bg-canvas-organic dark:bg-[#0F1412] text-stone-900 dark:text-stone-100 font-sans pb-24 selection:bg-emerald-200">
       
       {/* 1. TOP HEADER */}
-      <div className="bg-white/80 backdrop-blur-md border-b border-teal-100 sticky top-0 z-30 px-4 sm:px-6 py-3.5 flex items-center justify-between shadow-2xs">
+      <div className="bg-white/90 dark:bg-[#141B18]/90 backdrop-blur-md border-b border-teal-100 dark:border-white/10 sticky top-0 z-30 px-4 sm:px-6 py-3.5 flex items-center justify-between shadow-2xs">
         <div className="flex items-center gap-2.5">
           <button
             onClick={() => navigate(-1)}
-            className="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 transition-all active:scale-95 cursor-pointer"
+            className="p-2 rounded-xl bg-slate-100 dark:bg-white/10 hover:bg-slate-200 dark:hover:bg-white/15 text-slate-700 dark:text-slate-200 transition-all active:scale-95 cursor-pointer"
           >
             <ArrowLeft size={18} />
           </button>
           <div>
             <div className="flex items-center gap-1.5">
-              <Calculator size={16} className="text-[#1f7a8c]" />
-              <h1 className="text-base sm:text-lg font-black text-slate-900 leading-none">
+              <Calculator size={16} className="text-[#1f7a8c] dark:text-teal-400" />
+              <h1 className="text-base sm:text-lg font-black text-slate-900 dark:text-white leading-none">
                 {t('calc.title')}
               </h1>
             </div>
-            <p className="text-[10.5px] text-slate-500 font-medium mt-0.5">
+            <p className="text-[10.5px] text-slate-500 dark:text-slate-400 font-medium mt-0.5">
               Clinical &amp; Cultural Glycemic Engines
             </p>
           </div>
@@ -170,20 +170,20 @@ export default function FoodCalculators() {
         </div>
 
         {/* 3. 3-TAB SEGMENTED CONTROLLER */}
-        <div className="bg-slate-200/80 p-1 rounded-2xl flex gap-1 mb-6 shadow-inner">
+        <div className="bg-slate-200/80 dark:bg-white/10 p-1 rounded-2xl grid grid-cols-3 gap-1 mb-6 shadow-inner">
           <button
             onClick={() => {
               triggerHaptic("light");
               setActiveTab("swallow");
             }}
-            className={`flex-1 py-2.5 px-1.5 sm:px-2 rounded-xl text-[11px] sm:text-xs font-black transition-all flex items-center justify-center gap-1 sm:gap-1.5 cursor-pointer ${
+            className={`py-2.5 px-1.5 rounded-xl text-[11px] sm:text-xs font-black transition-all flex items-center justify-center gap-1 cursor-pointer whitespace-nowrap ${
               activeTab === "swallow"
-                ? "bg-white text-[#1f7a8c] shadow-sm"
-                : "text-slate-600 hover:text-slate-900"
+                ? "bg-white dark:bg-[#171E1B] text-[#1f7a8c] dark:text-emerald-400 shadow-sm"
+                : "text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white"
             }`}
           >
             <span>🥣</span>
-            <span className="truncate">{t('calc.tab.swallow')}</span>
+            <span>Swallow</span>
           </button>
 
           <button
@@ -191,14 +191,14 @@ export default function FoodCalculators() {
               triggerHaptic("light");
               setActiveTab("sodium");
             }}
-            className={`flex-1 py-2.5 px-1.5 sm:px-2 rounded-xl text-[11px] sm:text-xs font-black transition-all flex items-center justify-center gap-1 sm:gap-1.5 cursor-pointer ${
+            className={`py-2.5 px-1.5 rounded-xl text-[11px] sm:text-xs font-black transition-all flex items-center justify-center gap-1 cursor-pointer whitespace-nowrap ${
               activeTab === "sodium"
-                ? "bg-white text-[#1f7a8c] shadow-sm"
-                : "text-slate-600 hover:text-slate-900"
+                ? "bg-white dark:bg-[#171E1B] text-[#1f7a8c] dark:text-emerald-400 shadow-sm"
+                : "text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white"
             }`}
           >
             <span>🧂</span>
-            <span className="truncate">{t('calc.tab.sodium')}</span>
+            <span>Sodium</span>
           </button>
 
           <button
@@ -206,14 +206,14 @@ export default function FoodCalculators() {
               triggerHaptic("light");
               setActiveTab("sequence");
             }}
-            className={`flex-1 py-2.5 px-1.5 sm:px-2 rounded-xl text-[11px] sm:text-xs font-black transition-all flex items-center justify-center gap-1 sm:gap-1.5 cursor-pointer ${
+            className={`py-2.5 px-1.5 rounded-xl text-[11px] sm:text-xs font-black transition-all flex items-center justify-center gap-1 cursor-pointer whitespace-nowrap ${
               activeTab === "sequence"
-                ? "bg-white text-[#1f7a8c] shadow-sm"
-                : "text-slate-600 hover:text-slate-900"
+                ? "bg-white dark:bg-[#171E1B] text-[#1f7a8c] dark:text-emerald-400 shadow-sm"
+                : "text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white"
             }`}
           >
             <span>📉</span>
-            <span className="truncate">{t('calc.tab.sequence')}</span>
+            <span>Sequence</span>
           </button>
         </div>
 
