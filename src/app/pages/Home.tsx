@@ -406,7 +406,7 @@ export default function Home() {
     }
   });
 
-  const isUserPro = Boolean(profile?.isPro || profile?.plan === "pro" || profile?.plan === "premium");
+  const isUserPro = Boolean(profile?.isPro && (profile?.plan === "pro" || profile?.plan === "family"));
   const [showProLockModal, setShowProLockModal] = useState(false);
   const [lockedProFeature, setLockedProFeature] = useState("");
 

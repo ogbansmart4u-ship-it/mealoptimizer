@@ -577,8 +577,7 @@ export function checkVoiceQuota(): { allowed: boolean; isPro: boolean; remaining
   const isDevOrAdmin =
     typeof window !== "undefined" &&
     (window.location.hostname === "localhost" ||
-      window.location.hostname === "127.0.0.1" ||
-      localStorage.getItem("mo_admin_unlimited_voice") === "true");
+      window.location.hostname === "127.0.0.1");
 
   if (sub.isPro || isDevOrAdmin) {
     return { allowed: true, isPro: true, remaining: 9999 };

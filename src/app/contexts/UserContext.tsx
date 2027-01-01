@@ -123,11 +123,19 @@ export function UserProvider({
 }) {
   const { user } = useAuth();
   const [profile, setProfile] = useState<UserProfile | null>(() => {
-    // Initial sync from localStorage so UI never has a blank flicker
+    // Initial sync from localStorage so UI never has a blank flicker — never trust unverified cached PRO flags
     try {
       if (typeof window !== "undefined" && window.localStorage) {
         const stored = localStorage.getItem("mealoptimizer_last_active_profile");
-        if (stored) return JSON.parse(stored);
+        if (stored) {
+          const parsed = JSON.parse(stored);
+          const verifiedSub = getSubscriptionStatus(parsed?.id);
+          return {
+            ...parsed,
+            plan: verifiedSub.isPro ? verifiedSub.plan : "free",
+            isPro: verifiedSub.isPro,
+          };
+        }
       }
     } catch {}
     return DEFAULT_GUEST_PROFILE;
@@ -184,20 +192,19 @@ export function UserProvider({
             fetchVerifiedSubscription(user.id),
           ]);
           const savedPic = readSavedPicture(user.id);
-          // Server-first entitlement: NEVER allow unverified localStorage to elevate a free user to PRO
-          const serverPlan =
-            serverSub.isPro
-              ? serverSub.plan
-              : (profileData?.plan === "pro" || profileData?.plan === "family" ? profileData.plan : "free");
+          // Strict server-first entitlement: ONLY an active row in public.subscriptions grants PRO/Family.
+          // Legacy profileData.plan / auth user_metadata / localStorage can NEVER elevate a Starter Free user to PRO.
           const resolvedPlan: "free" | "pro" | "family" =
-            serverPlan === "family" ? "family" : serverPlan === "pro" || serverPlan === "enterprise" ? "pro" : "free";
-          const resolvedIsPro = serverSub.isPro || resolvedPlan === "pro" || resolvedPlan === "family";
+            serverSub.isPro
+              ? (serverSub.plan === "family" ? "family" : "pro")
+              : "free";
+          const resolvedIsPro = Boolean(serverSub.isPro && (resolvedPlan === "pro" || resolvedPlan === "family"));
           syncSubscriptionFromProfile(
             {
               id: user.id,
               plan: resolvedPlan,
               isPro: resolvedIsPro,
-              subscriptionExpiresAt: serverSub.expiresAt || profileData?.subscriptionExpiresAt,
+              subscriptionExpiresAt: resolvedIsPro ? serverSub.expiresAt : undefined,
             },
             user.id
           );

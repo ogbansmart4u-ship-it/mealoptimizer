@@ -45,8 +45,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       user_metadata: {
         full_name: resolvedName,
         name: resolvedName,
-        plan: existingProfile?.plan || "pro",
-        isPro: existingProfile?.isPro ?? true,
+        plan: "free",
+        isPro: false,
       },
       app_metadata: { provider: "local_resilient" },
       created_at: new Date().toISOString(),

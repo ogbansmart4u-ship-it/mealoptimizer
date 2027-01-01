@@ -116,7 +116,7 @@ export default function ProfilePictureUpload() {
             title="Free Plan - Tap to Upgrade to PRO"
           >
             <Zap className="h-3 w-3 fill-current text-amber-300" />
-            <span>PRO</span>
+            <span>Upgrade</span>
           </button>
         )}
 
