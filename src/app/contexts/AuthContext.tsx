@@ -1,5 +1,5 @@
 import { createContext, useContext, useState, useEffect, ReactNode, useRef } from 'react';
-import { supabase, EMAIL_CONFIRMATION_REQUIRED } from '../../lib/supabase';
+import { supabase, EMAIL_CONFIRMATION_REQUIRED, INITIAL_AUTH_CALLBACK } from '../../lib/supabase';
 import type { User } from '@supabase/supabase-js';
 import { toast } from 'sonner';
 
@@ -89,7 +89,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const hashParams = new URLSearchParams(hash.startsWith("#") ? hash.slice(1) : hash);
 
     // 1. Detect if the user arrived via a password reset email link with recovery hash/params
-    if (hash.includes("type=recovery") || search.includes("type=recovery")) {
+    if (
+      INITIAL_AUTH_CALLBACK.type === "recovery" ||
+      hash.includes("type=recovery") ||
+      search.includes("type=recovery")
+    ) {
       if (window.location.pathname !== "/reset-password") {
         window.location.replace(`/reset-password${search}${hash}`);
         return;
@@ -97,21 +101,29 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
 
     // Surface OAuth provider errors clearly instead of silently looping back to /login
-    const oauthError = searchParams.get("error_description") || hashParams.get("error_description") || searchParams.get("error") || hashParams.get("error");
+    const oauthError =
+      INITIAL_AUTH_CALLBACK.error ||
+      searchParams.get("error_description") ||
+      hashParams.get("error_description") ||
+      searchParams.get("error") ||
+      hashParams.get("error");
     if (oauthError) {
       toast.error("Sign-in could not be completed", {
         description: decodeURIComponent(oauthError.replace(/\+/g, " ")),
-        duration: 6000,
+        duration: 7000,
       });
       try {
         window.history.replaceState({}, document.title, window.location.pathname);
       } catch {}
     }
 
-    const oauthCode = searchParams.get("code");
-    const hashAccessToken = hashParams.get("access_token");
-    const hashRefreshToken = hashParams.get("refresh_token");
-    const hasCallbackParams = Boolean(!oauthError && (oauthCode || (hashAccessToken && hashRefreshToken)));
+    // Use tokens captured BEFORE createClient() could strip window.location.hash/search
+    const oauthCode = INITIAL_AUTH_CALLBACK.code || searchParams.get("code");
+    const hashAccessToken = INITIAL_AUTH_CALLBACK.accessToken || hashParams.get("access_token");
+    const hashRefreshToken = INITIAL_AUTH_CALLBACK.refreshToken || hashParams.get("refresh_token");
+    const hasCallbackParams = Boolean(
+      !oauthError && (INITIAL_AUTH_CALLBACK.hasTokens || oauthCode || (hashAccessToken && hashRefreshToken))
+    );
 
     // 2. Check cached local / Supabase session ONLY when no fresh OAuth callback is arriving
     if (!hasCallbackParams) {
@@ -136,10 +148,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       } catch {}
     }
 
-    // Give OAuth code/token exchange up to 10s; normal boot 3.5s
+    // Give OAuth code/token exchange up to 12s; normal boot 4s
     const bootTimeout = setTimeout(() => {
       if (isMounted) setLoading(false);
-    }, hasCallbackParams ? 10000 : 3500);
+    }, hasCallbackParams ? 12000 : 4000);
 
     // 3. Listen for changes on auth state FIRST so no SIGNED_IN event is ever missed
     const {
@@ -174,22 +186,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         } catch {}
       }
 
+      // IMPORTANT: Never flip loading=false on an empty INITIAL_SESSION; wait for initSession() to finish OAuth exchange!
       if (session?.user) {
         clearTimeout(bootTimeout);
         setUser(session.user);
         setLoading(false);
-        // Clean OAuth code/hash from URL once session is established
         if (typeof window !== "undefined" && (window.location.search.includes("code=") || window.location.hash.includes("access_token="))) {
           try {
             window.history.replaceState({}, document.title, window.location.pathname);
           } catch {}
         }
-      } else if (!hasCallbackParams) {
-        setLoading(false);
       }
     });
 
-    // 4. Resolve active session (and explicitly complete PKCE / implicit OAuth callbacks if needed)
+    // 4. Resolve active session (and explicitly complete implicit / PKCE OAuth callbacks if needed)
     const initSession = async () => {
       try {
         const { data: { session } } = await supabase.auth.getSession();
@@ -197,32 +207,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
         if (session?.user) {
           clearTimeout(bootTimeout);
+          try {
+            localStorage.removeItem("mealoptimiza_demo_session");
+            localStorage.removeItem("mealoptimiza_guest_mode");
+            localStorage.setItem("mealoptimiza_has_account", "true");
+            if (typeof window !== "undefined" && (window.location.search.includes("code=") || window.location.hash.includes("access_token="))) {
+              window.history.replaceState({}, document.title, window.location.pathname);
+            }
+          } catch {}
           setUser(session.user);
           setLoading(false);
-          if (hasCallbackParams && typeof window !== "undefined") {
-            try {
-              window.history.replaceState({}, document.title, window.location.pathname);
-            } catch {}
-          }
           return;
-        }
-
-        // Explicitly finish PKCE ?code= exchange if detectSessionInUrl hasn't resolved yet
-        if (oauthCode) {
-          const { data: exchanged, error: exchangeErr } = await supabase.auth.exchangeCodeForSession(oauthCode);
-          if (!isMounted) return;
-          if (!exchangeErr && exchanged?.session?.user) {
-            clearTimeout(bootTimeout);
-            try {
-              localStorage.removeItem("mealoptimiza_demo_session");
-              localStorage.removeItem("mealoptimiza_guest_mode");
-              localStorage.setItem("mealoptimiza_has_account", "true");
-              window.history.replaceState({}, document.title, window.location.pathname);
-            } catch {}
-            setUser(exchanged.session.user);
-            setLoading(false);
-            return;
-          }
         }
 
         // Explicitly finish implicit #access_token= callback if present
@@ -243,6 +238,36 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             setUser(hydrated.session.user);
             setLoading(false);
             return;
+          }
+          if (setErr) {
+            toast.error("Google sign-in session error", {
+              description: setErr.message,
+              duration: 7000,
+            });
+          }
+        }
+
+        // Explicitly finish PKCE ?code= exchange if present
+        if (oauthCode) {
+          const { data: exchanged, error: exchangeErr } = await supabase.auth.exchangeCodeForSession(oauthCode);
+          if (!isMounted) return;
+          if (!exchangeErr && exchanged?.session?.user) {
+            clearTimeout(bootTimeout);
+            try {
+              localStorage.removeItem("mealoptimiza_demo_session");
+              localStorage.removeItem("mealoptimiza_guest_mode");
+              localStorage.setItem("mealoptimiza_has_account", "true");
+              window.history.replaceState({}, document.title, window.location.pathname);
+            } catch {}
+            setUser(exchanged.session.user);
+            setLoading(false);
+            return;
+          }
+          if (exchangeErr) {
+            toast.error("Google sign-in code exchange failed", {
+              description: exchangeErr.message,
+              duration: 7000,
+            });
           }
         }
 

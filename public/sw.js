@@ -3,7 +3,7 @@
  * 100% Guaranteed Offline SPA Shell + Cache-First Static Assets
  */
 
-const CACHE_NAME = 'mealoptimiza-pwa-v10.31-supabase-resilience-20261017';
+const CACHE_NAME = 'mealoptimiza-pwa-v10.32-auth-fix-20270101';
 
 const PRECACHE_ASSETS = [
   '/',
@@ -134,7 +134,23 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // C. Static Assets (JS, CSS, Icons, Fonts, Video, WebM): Stale-While-Revalidate
+  // C. JS/CSS App Bundles: Network-First so mobile Chrome/Safari always runs the newest auth & UI fixes
+  if (url.pathname.endsWith('.js') || url.pathname.endsWith('.css')) {
+    event.respondWith(
+      fetch(request)
+        .then((networkResponse) => {
+          if (networkResponse && networkResponse.status === 200) {
+            const copy = networkResponse.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
+          }
+          return networkResponse;
+        })
+        .catch(() => caches.match(request))
+    );
+    return;
+  }
+
+  // D. Other Static Assets (Icons, Fonts, Video, WebM): Stale-While-Revalidate
   event.respondWith(
     caches.match(request).then((cachedResponse) => {
       const fetchPromise = fetch(request)

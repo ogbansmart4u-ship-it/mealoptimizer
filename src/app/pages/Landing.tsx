@@ -31,6 +31,7 @@ import {
 import { motion, useReducedMotion } from "motion/react";
 import { useLanguage } from "../contexts/LanguageContext";
 import { useAuth } from "../contexts/AuthContext";
+import { INITIAL_AUTH_CALLBACK } from "../../lib/supabase";
 import AppLogo from "../components/AppLogo";
 import Mascot from "../components/Mascot";
 import { soundEffects } from "../utils/soundEffects";
@@ -56,6 +57,7 @@ export default function Landing() {
     if (!user?.id || typeof window === "undefined") return;
     const oauthPending = sessionStorage.getItem("mealoptimiza_oauth_pending") === "true";
     const hadCallback =
+      INITIAL_AUTH_CALLBACK.hasTokens ||
       window.location.search.includes("code=") ||
       window.location.hash.includes("access_token=");
     if (oauthPending || hadCallback) {

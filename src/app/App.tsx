@@ -57,7 +57,7 @@ try {
 // 🧹 Mobile & Tablet Cache Engine: Purge old cache stores & sync to v10.6
 try {
   if (typeof window !== "undefined") {
-    const CURRENT_ASSET_VER = "v10.31-supabase-resilience-20261017";
+    const CURRENT_ASSET_VER = "v10.32-auth-fix-20270101";
     const storedVer = localStorage.getItem("mealoptimizer_asset_ver");
     if (storedVer !== CURRENT_ASSET_VER) {
       if ("caches" in window) {

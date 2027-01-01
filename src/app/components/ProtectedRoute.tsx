@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { useNavigate } from "react-router";
 import { useAuth } from "../contexts/AuthContext";
+import { INITIAL_AUTH_CALLBACK } from "../../lib/supabase";
 
 function hasActiveAuthCallback(): boolean {
   if (typeof window === "undefined") return false;
@@ -17,7 +18,7 @@ function hasActiveAuthCallback(): boolean {
 export default function ProtectedRoute({ children }: { children: React.ReactNode }) {
   const { user, loading } = useAuth();
   const navigate = useNavigate();
-  const authCallbackInFlight = hasActiveAuthCallback();
+  const authCallbackInFlight = hasActiveAuthCallback() || (loading && INITIAL_AUTH_CALLBACK.hasTokens);
 
   const isGuestMode = typeof window !== "undefined" && (
     localStorage.getItem("mealoptimiza_guest_mode") === "true" ||
