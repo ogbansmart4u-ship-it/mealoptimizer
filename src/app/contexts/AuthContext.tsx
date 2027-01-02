@@ -16,9 +16,35 @@ interface AuthContextType {
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
+/**
+ * Synchronously hydrates an already-signed-in user from localStorage on frame 1
+ * so returning users paint /home immediately instead of waiting on a network round-trip.
+ * Skipped during active OAuth callbacks so token exchange completes cleanly first.
+ */
+function readInitialCachedUser(): User | null {
+  if (typeof window === "undefined" || INITIAL_AUTH_CALLBACK.hasTokens) {
+    return null;
+  }
+  try {
+    const storedSbAuth = localStorage.getItem("mealoptimiza-auth");
+    if (storedSbAuth) {
+      const parsed = JSON.parse(storedSbAuth);
+      if (parsed?.user?.id) return parsed.user as User;
+    }
+    const storedDemo = localStorage.getItem("mealoptimiza_demo_session");
+    if (storedDemo) {
+      const demoUser = JSON.parse(storedDemo);
+      if (demoUser?.id) return demoUser as User;
+    }
+  } catch {
+    /* ignore storage errors */
+  }
+  return null;
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [user, setUser] = useState<User | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [user, setUser] = useState<User | null>(() => readInitialCachedUser());
+  const [loading, setLoading] = useState<boolean>(() => !readInitialCachedUser());
   const hasShownSessionExpiredToast = useRef(false);
   const userSignedOut = useRef(false);
 

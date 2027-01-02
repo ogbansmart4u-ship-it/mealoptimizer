@@ -13,6 +13,11 @@ import AppLayout from "./components/AppLayout";
 import RouteErrorBoundary from "./components/RouteErrorBoundary";
 
 // Pages are code-split: each becomes its own chunk, loaded on demand.
+const loadHome = () => import("./pages/Home");
+const loadRecipe = () => import("./pages/Recipe");
+const loadHealth = () => import("./pages/Health");
+const loadProfile = () => import("./pages/Profile");
+
 const Landing = lazy(() => import("./pages/Landing"));
 const Login = lazy(() => import("./pages/Login"));
 const SignUp = lazy(() => import("./pages/SignUp"));
@@ -20,11 +25,11 @@ const DirectSignup = lazy(() => import("./pages/DirectSignup"));
 const ForgotPassword = lazy(() => import("./pages/ForgotPassword"));
 const ResetPassword = lazy(() => import("./pages/ResetPassword"));
 const Onboarding = lazy(() => import("./pages/Onboarding"));
-const Home = lazy(() => import("./pages/Home"));
+const Home = lazy(loadHome);
 const Goals = lazy(() => import("./pages/Goals"));
 const Logs = lazy(() => import("./pages/Logs"));
-const Recipe = lazy(() => import("./pages/Recipe"));
-const Profile = lazy(() => import("./pages/Profile"));
+const Recipe = lazy(loadRecipe);
+const Profile = lazy(loadProfile);
 const Location = lazy(() => import("./pages/Location"));
 const Weight = lazy(() => import("./pages/Weight"));
 const Age = lazy(() => import("./pages/Age"));
@@ -53,7 +58,7 @@ const HyperPersonalizedPlan = lazy(() => import("./pages/HyperPersonalizedPlan")
 const Personalization = lazy(() => import("./pages/Personalization"));
 const Reminders = lazy(() => import("./pages/Reminders"));
 const Achievements = lazy(() => import("./pages/Achievements"));
-const Health = lazy(() => import("./pages/Health"));
+const Health = lazy(loadHealth);
 const Challenge = lazy(() => import("./pages/Challenge"));
 const WhatsAppLanding = lazy(() => import("./pages/WhatsAppLanding"));
 const FoodCalculators = lazy(() => import("./pages/FoodCalculators"));
@@ -81,13 +86,13 @@ function PageLoader() {
 // ============================================================
 const TRANSITION_STYLE: "slide" | "zoom" | "fade" | "blink" = "slide";
 
-const SLIDE_PX = 28;
-const EASE = [0.22, 1, 0.36, 1] as const; // easeOutQuint — smooth, premium
+const SLIDE_PX = 20;
+const EASE = [0.22, 1, 0.36, 1] as const; // easeOutQuint — smooth, crisp
 const DURATION: Record<typeof TRANSITION_STYLE, number> = {
-  slide: 0.26,
-  zoom: 0.28,
-  fade: 0.24,
-  blink: 0.13,
+  slide: 0.16,
+  zoom: 0.18,
+  fade: 0.15,
+  blink: 0.1,
 };
 
 // Variants per style. `custom` carries the navigation direction
@@ -153,6 +158,26 @@ function RootLayout() {
 
   // Enable native-grade horizontal swipe gesture navigation across main tabs
   useSwipeNavigation();
+
+  // Silently prefetch primary bottom-nav chunks while idle so tab switches feel instant (0ms)
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const warmMainTabs = () => {
+      loadHome().catch(() => {});
+      loadRecipe().catch(() => {});
+      loadHealth().catch(() => {});
+      loadProfile().catch(() => {});
+    };
+    const ric = (window as any).requestIdleCallback as ((cb: () => void, opts?: { timeout: number }) => number) | undefined;
+    if (typeof ric === "function") {
+      const id = ric(warmMainTabs, { timeout: 2500 });
+      return () => {
+        try { (window as any).cancelIdleCallback?.(id); } catch {}
+      };
+    }
+    const timer = window.setTimeout(warmMainTabs, 1400);
+    return () => window.clearTimeout(timer);
+  }, []);
 
   // Instant password recovery route protection
   useEffect(() => {

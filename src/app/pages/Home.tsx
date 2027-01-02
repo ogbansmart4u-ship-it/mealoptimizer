@@ -1,20 +1,15 @@
 import TriRingMetabolicFlower from "../components/TriRingMetabolicFlower";
 import { calculateDailyRings } from "../utils/dailyRingsCalculator";
 import AfricanPlateSilhouette from "../components/AfricanPlateSilhouette";
-import AvoAcademyBloom from "../components/AvoAcademyBloom";
-import CircadianEnergyWave from "../components/CircadianEnergyWave";
-import GlassmorphicWaterTumbler from "../components/GlassmorphicWaterTumbler";
 import { useHydrationSync, GLASS_ML, DEFAULT_GOAL_GLASSES } from "../services/hydrationSync";
-import MetabolicScoreRing from "../components/MetabolicScoreRing";
 import { soundEffects } from "../utils/soundEffects";
-import React, { useState, useRef, useEffect } from "react";
+import React, { useState, useRef, useEffect, Suspense } from "react";
 import {
   Camera, Sparkles, RotateCcw, TrendingUp, Utensils, MapPin, Globe, AlertCircle, AlertTriangle, ChevronDown, ChevronUp, X,
   Activity, Clock, Flame, Calendar, Bell, BellRing, ChevronRight, Heart,
   Droplet, Droplets, Minus, Plus, Upload, Zap, Target, BarChart3, ScanBarcode, Shield, ShieldCheck, Moon, Search, FlaskConical, ChefHat, BookOpen, Stethoscope, Mic, ShoppingCart, Compass, FileText, CheckCircle2, Trophy, Pill, FileSpreadsheet
 } from "lucide-react";
 import BottomNav from "../components/BottomNav";
-import StreakCard from "../components/StreakCard";
 import { useNavigate } from "react-router";
 import { motion, AnimatePresence, useReducedMotion } from "motion/react";
 import { useAppMode } from "../contexts/AppModeContext";
@@ -25,39 +20,32 @@ import { useLanguage } from "../contexts/LanguageContext";
 import { useMascot } from "../hooks/useMascot";
 import Mascot from "../components/Mascot";
 import MascotNudge from "../components/MascotNudge";
-import SpotlightTour from "../components/SpotlightTour";
-import HealthProfileWizardModal from "../components/HealthProfileWizardModal";
-import AvoAcademy from "../components/AvoAcademy";
-import FoodWrappedModal from "../components/FoodWrappedModal";
-import MicronutrientShieldCard from "../components/MicronutrientShieldCard";
-import WearableSyncModal from "../components/WearableSyncModal";
-import NotificationSettingsDialog from "../components/NotificationSettingsDialog";
-import MetabolicChecklist from "../components/MetabolicChecklist";
-import VoiceFoodLogger from "../components/VoiceFoodLogger";
-import PostMealCheckIn from "../components/PostMealCheckIn";
-import SmartGroceryPlanner from "../components/SmartGroceryPlanner";
-import CircadianArc from "../components/CircadianArc";
-import WhatsAppConnectDialog from "../components/WhatsAppConnectDialog";
-import CGMSensorVisualizer from "../components/CGMSensorVisualizer";
 import QuickLogShelf, { QuickFoodItem } from "../components/QuickLogShelf";
-import WaterTrackerFrame from "../components/WaterTrackerFrame";
-import WaterReminderModal from "../components/WaterReminderModal";
-import NextBestActionCard from "../components/NextBestActionCard";
 import { useSmartNudges } from "../hooks/useSmartNudges";
-import ModeToggle from "../components/ModeToggle";
-import LocationSelector from "../components/LocationSelector";
 import ProfilePictureUpload from "../components/ProfilePictureUpload";
-import CameraCapture from "../components/CameraCapture";
-import LocalFoodScanner from "../components/LocalFoodScanner";
-import QuickActionsFAB from "../components/QuickActionsFAB";
-import GlobalSearch from "../components/GlobalSearch";
-import TutorialTooltip from "../components/TutorialTooltip";
-import SmartVideoConcierge from "../components/SmartVideoConcierge";
 import MedicalDisclaimerModal from "../components/MedicalDisclaimerModal";
-import FixMyPlateModal from "../components/FixMyPlateModal";
-import FamilyHealthCircleModal from "../components/FamilyHealthCircleModal";
-import ParentModeHome from "../components/ParentModeHome";
 
+// Lazy-loaded secondary tabs & modals — keeps initial /home JS payload tiny & fast
+const AvoAcademyBloom = React.lazy(() => import("../components/AvoAcademyBloom"));
+const AvoAcademy = React.lazy(() => import("../components/AvoAcademy"));
+const MicronutrientShieldCard = React.lazy(() => import("../components/MicronutrientShieldCard"));
+const CGMSensorVisualizer = React.lazy(() => import("../components/CGMSensorVisualizer"));
+const ParentModeHome = React.lazy(() => import("../components/ParentModeHome"));
+const SpotlightTour = React.lazy(() => import("../components/SpotlightTour"));
+const HealthProfileWizardModal = React.lazy(() => import("../components/HealthProfileWizardModal"));
+const FoodWrappedModal = React.lazy(() => import("../components/FoodWrappedModal"));
+const WearableSyncModal = React.lazy(() => import("../components/WearableSyncModal"));
+const NotificationSettingsDialog = React.lazy(() => import("../components/NotificationSettingsDialog"));
+const VoiceFoodLogger = React.lazy(() => import("../components/VoiceFoodLogger"));
+const SmartGroceryPlanner = React.lazy(() => import("../components/SmartGroceryPlanner"));
+const WhatsAppConnectDialog = React.lazy(() => import("../components/WhatsAppConnectDialog"));
+const WaterReminderModal = React.lazy(() => import("../components/WaterReminderModal"));
+const CameraCapture = React.lazy(() => import("../components/CameraCapture"));
+const LocalFoodScanner = React.lazy(() => import("../components/LocalFoodScanner"));
+const GlobalSearch = React.lazy(() => import("../components/GlobalSearch"));
+const SmartVideoConcierge = React.lazy(() => import("../components/SmartVideoConcierge"));
+const FixMyPlateModal = React.lazy(() => import("../components/FixMyPlateModal"));
+const FamilyHealthCircleModal = React.lazy(() => import("../components/FamilyHealthCircleModal"));
 const GlycemicSimulatorModal = React.lazy(() =>
   import("../components/GlycemicSimulatorModal").then((m) => ({ default: m.GlycemicSimulatorModal }))
 );
@@ -66,7 +54,6 @@ import { Alert, AlertTitle, AlertDescription } from "../components/ui/alert";
 import { Button } from "../components/ui/button";
 import { Progress } from "../components/ui/progress";
 import AppLogo from "../components/AppLogo";
-import { initializeSampleData } from "../../utils/sampleData";
 import { projectId } from '/utils/supabase/info';
 import { getAccessToken } from '../../lib/supabase';
 import { createMealLog, getMealLogs, getHydrationLogs, createHydrationLog, deleteHydrationLog } from "../../lib/api";
@@ -828,22 +815,21 @@ export default function Home() {
       </div>
 
       {parentMode ? (
-        <ParentModeHome
-          userName={userName || "Friend"}
-          greeting={getTimeBasedGreeting()}
-          healthScore={dailyRings.healthScore}
-          waterGlasses={waterGlasses}
-          waterGoal={waterGoal || 8}
-          mealsLoggedCount={todayLogs.length}
-          onOpenSarah={() => setShowConciergeModal(true)}
-          onOpenScanner={() => {
-            soundEffects.playCameraShutter();
-            setShowLocalFoodScanner(true);
-          }}
-          onAddWater={handleWaterIncrease}
-          onUndoWater={handleWaterDecrease}
-          onExitParentMode={() => toggleParentMode()}
-        />
+        <Suspense fallback={<div className="p-8 text-center text-xs text-stone-500">Loading Parent Mode...</div>}>
+          <ParentModeHome
+            userName={userName || "Friend"}
+            greeting={getTimeBasedGreeting()}
+            healthScore={dailyRings.healthScore}
+            waterGlasses={waterGlasses}
+            waterGoal={waterGoal || 8}
+            mealsLoggedCount={todayLogs.length}
+            onOpenSarah={() => setShowConciergeModal(true)}
+            onOpenScanner={openGatedPlateScanner}
+            onAddWater={handleWaterIncrease}
+            onUndoWater={handleWaterDecrease}
+            onExitParentMode={() => toggleParentMode()}
+          />
+        </Suspense>
       ) : (
       <>
 
@@ -1254,12 +1240,14 @@ export default function Home() {
               </button>
             </div>
 
-            {/* Render Selected View */}
-            {academyCategory === "daily" ? (
-              <AvoAcademyBloom />
-            ) : (
-              <AvoAcademy />
-            )}
+            {/* Render Selected View (Lazy-loaded only when Wisdom tab is opened) */}
+            <Suspense fallback={<div className="p-8 text-center text-xs font-semibold text-stone-500">Loading Food Wisdom...</div>}>
+              {academyCategory === "daily" ? (
+                <AvoAcademyBloom />
+              ) : (
+                <AvoAcademy />
+              )}
+            </Suspense>
           </motion.div>
         )}
 
@@ -1356,11 +1344,11 @@ export default function Home() {
               </button>
             </div>
 
-            {/* 🧬 PRECISION MICRONUTRIENT SHIELD (DIASPORA D3 & B12 ENGINE) */}
-            <MicronutrientShieldCard />
-
-            {/* 2. Continuous Glucose Monitor (CGM) 24-Hr Sensor Stream */}
-            <CGMSensorVisualizer />
+            {/* 🧬 PRECISION MICRONUTRIENT SHIELD & 24-HR CGM (Lazy-loaded on Vitals tab) */}
+            <Suspense fallback={<div className="p-6 text-center text-xs text-stone-500">Loading clinical modules...</div>}>
+              <MicronutrientShieldCard />
+              <CGMSensorVisualizer />
+            </Suspense>
 
             {/* 3. Biometric Vitals Quick-Snapshot (3 Cards Grid) */}
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-3">
@@ -1482,40 +1470,50 @@ export default function Home() {
 
       <BottomNav />
 
-      {/* Floating Action / WhatsApp Modal */}
-      <WhatsAppConnectDialog isOpen={showWhatsAppModal} onClose={() => setShowWhatsAppModal(false)} />
+      {/* Lazy-Loaded Modals — Only downloaded & mounted when actually opened */}
+      <Suspense fallback={null}>
+        {showWhatsAppModal && (
+          <WhatsAppConnectDialog isOpen={showWhatsAppModal} onClose={() => setShowWhatsAppModal(false)} />
+        )}
 
-      <HealthProfileWizardModal
-        isOpen={showHealthWizard}
-        onComplete={() => {
-          setShowHealthWizard(false);
-        }}
-      />
+        {showHealthWizard && (
+          <HealthProfileWizardModal
+            isOpen={showHealthWizard}
+            onComplete={() => {
+              setShowHealthWizard(false);
+            }}
+          />
+        )}
 
-      <SpotlightTour
-        isOpen={showSpotlightTour}
-        onClose={() => {
-          setShowSpotlightTour(false);
-          if (isGuest) return;
-          const isDone =
-            localStorage.getItem("mealoptimiza_questionnaire_completed") === "true" ||
-            localStorage.getItem("onboardingComplete") === "true";
-          if (!isDone) {
-            setTimeout(() => {
-              setShowHealthWizard(true);
-            }, 450);
-          }
-        }}
-      />
-      <VoiceFoodLogger
-        isOpen={showVoiceLogger}
-        onClose={() => setShowVoiceLogger(false)}
-        onMealSaved={() => {
-          getMealLogs().then(logs => { if (Array.isArray(logs)) setWeekLogs(logs); }).catch(() => {});
-        }}
-      />
-      {showSwallowSwapModal && (
-        <React.Suspense fallback={null}>
+        {showSpotlightTour && (
+          <SpotlightTour
+            isOpen={showSpotlightTour}
+            onClose={() => {
+              setShowSpotlightTour(false);
+              if (isGuest) return;
+              const isDone =
+                localStorage.getItem("mealoptimiza_questionnaire_completed") === "true" ||
+                localStorage.getItem("onboardingComplete") === "true";
+              if (!isDone) {
+                setTimeout(() => {
+                  setShowHealthWizard(true);
+                }, 450);
+              }
+            }}
+          />
+        )}
+
+        {showVoiceLogger && (
+          <VoiceFoodLogger
+            isOpen={showVoiceLogger}
+            onClose={() => setShowVoiceLogger(false)}
+            onMealSaved={() => {
+              getMealLogs().then(logs => { if (Array.isArray(logs)) setWeekLogs(logs); }).catch(() => {});
+            }}
+          />
+        )}
+
+        {showSwallowSwapModal && (
           <GlycemicSimulatorModal
             isOpen={showSwallowSwapModal}
             onClose={() => setShowSwallowSwapModal(false)}
@@ -1524,39 +1522,53 @@ export default function Home() {
               getMealLogs().then(logs => { if (Array.isArray(logs)) setWeekLogs(logs); }).catch(() => {});
             }}
           />
-        </React.Suspense>
-      )}
-      <SmartGroceryPlanner isOpen={showGroceryPlanner} onClose={() => setShowGroceryPlanner(false)} />
-      <WearableSyncModal isOpen={showWearableSyncModal} onClose={() => setShowWearableSyncModal(false)} />
+        )}
 
-      <FoodWrappedModal
-        isOpen={showFoodWrapped}
-        onClose={() => setShowFoodWrapped(false)}
-      />
-      <NotificationSettingsDialog isOpen={showNotificationSettings} onClose={() => setShowNotificationSettings(false)} />
+        {showGroceryPlanner && (
+          <SmartGroceryPlanner isOpen={showGroceryPlanner} onClose={() => setShowGroceryPlanner(false)} />
+        )}
+
+        {showWearableSyncModal && (
+          <WearableSyncModal isOpen={showWearableSyncModal} onClose={() => setShowWearableSyncModal(false)} />
+        )}
+
+        {showFoodWrapped && (
+          <FoodWrappedModal
+            isOpen={showFoodWrapped}
+            onClose={() => setShowFoodWrapped(false)}
+          />
+        )}
+
+        {showNotificationSettings && (
+          <NotificationSettingsDialog isOpen={showNotificationSettings} onClose={() => setShowNotificationSettings(false)} />
+        )}
+
+        {showGlobalSearch && (
+          <GlobalSearch isOpen={showGlobalSearch} onClose={() => setShowGlobalSearch(false)} />
+        )}
+
+        {showCameraCapture && (
+          <CameraCapture
+            isOpen={showCameraCapture}
+            onClose={() => setShowCameraCapture(false)}
+            onCapture={(imageData, source) => {
+              setCapturedImage(imageData);
+            }}
+            mode="food"
+            title="Analyse Food"
+          />
+        )}
+
+        {showLocalFoodScanner && (
+          <LocalFoodScanner
+            isOpen={showLocalFoodScanner}
+            onClose={() => setShowLocalFoodScanner(false)}
+          />
+        )}
+      </Suspense>
 
       {/* Smart Contextual In-App Reminder */}
       <MascotNudge {...smartNudge} onClose={closeSmartNudge} />
-
-      {/* Global Search */}
-      <GlobalSearch isOpen={showGlobalSearch} onClose={() => setShowGlobalSearch(false)} />
-
-      {/* Camera Capture Component */}
-      <CameraCapture
-        isOpen={showCameraCapture}
-        onClose={() => setShowCameraCapture(false)}
-        onCapture={(imageData, source) => {
-          setCapturedImage(imageData);
-        }}
-        mode="food"
-        title="Analyse Food"
-      />
-
-      {/* Local Food Scanner */}
-      <LocalFoodScanner
-        isOpen={showLocalFoodScanner}
-        onClose={() => setShowLocalFoodScanner(false)}
-      />
 
       {/* 10x Better Compact In-Frame Nutrition Breakdown Dialog */}
       <Dialog open={showGaugeDetails} onOpenChange={setShowGaugeDetails}>
@@ -1773,48 +1785,52 @@ export default function Home() {
         </DialogContent>
       </Dialog>
 
-      {/* Smart Video Concierge Patient Guide */}
-      <SmartVideoConcierge
-        isOpen={showConciergeModal}
-        onClose={() => setShowConciergeModal(false)}
-        onOpenScanner={() => setShowCameraCapture(true)}
-        onOpenWhatsApp={() => setShowWhatsAppModal(true)}
-        onOpenHealthSetup={() => setShowHealthWizard(true)}
-      />
+      <Suspense fallback={null}>
+        {showConciergeModal && (
+          <SmartVideoConcierge
+            isOpen={showConciergeModal}
+            onClose={() => setShowConciergeModal(false)}
+            onOpenScanner={() => setShowCameraCapture(true)}
+            onOpenWhatsApp={() => setShowWhatsAppModal(true)}
+            onOpenHealthSetup={() => setShowHealthWizard(true)}
+          />
+        )}
 
+        {showWaterReminderModal && (
+          <WaterReminderModal
+            isOpen={showWaterReminderModal}
+            onClose={() => setShowWaterReminderModal(false)}
+            currentGlasses={waterGlasses}
+            targetGlasses={waterGoal}
+            onAddGlass={handleWaterAddCustom}
+          />
+        )}
 
+        {showFamilyCircleModal && (
+          <FamilyHealthCircleModal
+            isOpen={showFamilyCircleModal}
+            onClose={() => setShowFamilyCircleModal(false)}
+          />
+        )}
 
-      {/* 10X Water & Cellular Hydration Reminder Modal with Avo Drinking Water Mascot */}
-      <WaterReminderModal
-        isOpen={showWaterReminderModal}
-        onClose={() => setShowWaterReminderModal(false)}
-        currentGlasses={waterGlasses}
-        targetGlasses={waterGoal}
-        onAddGlass={handleWaterAddCustom}
-      />
-
-      {/* 👨‍👩‍👧‍👦 Diaspora Family Health Circle (Remote Parent Care Loop) */}
-      <FamilyHealthCircleModal
-        isOpen={showFamilyCircleModal}
-        onClose={() => setShowFamilyCircleModal(false)}
-      />
-
-      {/* 🪄 Fix My Plate 1-Tap Visual Bio-Transformer */}
-      <FixMyPlateModal
-        isOpen={showFixPlateModal}
-        onClose={() => setShowFixPlateModal(false)}
-        meal={fixPlateMeal}
-        onApplyOptimized={(opt) => {
-          setFixPlateMeal({
-            foodName: opt.foodName,
-            calories: opt.calories,
-            protein: opt.protein,
-            carbs: opt.carbs,
-            fats: opt.fats,
-            fiber: opt.fiber || 3,
-          });
-        }}
-      />
+        {showFixPlateModal && (
+          <FixMyPlateModal
+            isOpen={showFixPlateModal}
+            onClose={() => setShowFixPlateModal(false)}
+            meal={fixPlateMeal}
+            onApplyOptimized={(opt) => {
+              setFixPlateMeal({
+                foodName: opt.foodName,
+                calories: opt.calories,
+                protein: opt.protein,
+                carbs: opt.carbs,
+                fats: opt.fats,
+                fiber: opt.fiber || 3,
+              });
+            }}
+          />
+        )}
+      </Suspense>
 
       {/* Clinical Governance & Medical Regulatory Disclaimer Modal */}
       <MedicalDisclaimerModal

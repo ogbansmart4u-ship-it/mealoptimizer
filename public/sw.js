@@ -3,7 +3,7 @@
  * 100% Guaranteed Offline SPA Shell + Cache-First Static Assets
  */
 
-const CACHE_NAME = 'mealoptimiza-pwa-v10.40-founder-badge-20270102';
+const CACHE_NAME = 'mealoptimiza-pwa-v10.41-speed-boost-20270102';
 
 const PRECACHE_ASSETS = [
   '/',

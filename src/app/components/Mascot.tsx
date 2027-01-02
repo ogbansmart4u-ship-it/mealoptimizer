@@ -15,7 +15,7 @@ export interface MascotProps {
   alt?: string;
 }
 
-const MASCOT_VER = "v=transparent-20260925-v1";
+const MASCOT_VER = "v=fast-20270102-v2";
 
 // Use lightweight webp assets (~1MB) instead of 28MB APNGs that stall mobile networks
 const GESTURE_ASSETS: Record<string, { webm: string; webp: string }> = {
