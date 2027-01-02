@@ -41,8 +41,16 @@ import {
   FileText,
   Stethoscope,
   Trash2,
+  Lock,
 } from "lucide-react";
 import { getCollection, createCollectionItem, deleteCollectionItem, createMealLog } from "../../lib/api";
+import { useAuth } from "../contexts/AuthContext";
+import {
+  isVerifiedPro,
+  canGenerateAiRecipe,
+  recordAiRecipeGeneration,
+  isRecipeUnlockedForUser,
+} from "../../lib/freemiumGates";
 import BottomNav from "../components/BottomNav";
 import MascotEmptyState from "../components/MascotEmptyState";
 import { useAppMode } from "../contexts/AppModeContext";
@@ -1616,6 +1624,8 @@ export default function Recipe() {
   const { selectedLocation } = useLocation();
   const { t } = useLanguage();
   const { profile } = useUser();
+  const { user } = useAuth();
+  const isUserPro = isVerifiedPro(profile, user?.id);
 
   // 🛒 Partner Grocery Stores Modal State
   const [showGroceryStoresModal, setShowGroceryStoresModal] = useState(false);
@@ -1639,6 +1649,20 @@ export default function Recipe() {
     if (!query) {
       toast.error("Please enter a meal idea or tap a quick-prompt chip!");
       return;
+    }
+
+    const aiGate = canGenerateAiRecipe(isUserPro, user?.id);
+    if (!aiGate.allowed) {
+      try { triggerHaptic("medium"); } catch {}
+      toast.info(
+        "You've used your free AI Cultural Chef recipe this week. Upgrade to MealOptimiza PRO for unlimited custom plates 👑",
+        { duration: 4500 }
+      );
+      navigate("/upgrade");
+      return;
+    }
+    if (!isUserPro) {
+      recordAiRecipeGeneration(user?.id);
     }
 
     try {
@@ -2178,6 +2202,17 @@ export default function Recipe() {
   }, [recipes]);
 
   const openRecipeDetails = (recipe: FullRecipe) => {
+    const masterIndex = MASTER_RECIPES.findIndex((m) => m.id === recipe.id);
+    const isCustom = recipe.id.startsWith("ai-") || masterIndex === -1;
+    if (!isRecipeUnlockedForUser(masterIndex, isCustom, isUserPro)) {
+      try { triggerHaptic("medium"); } catch {}
+      toast.info(
+        "Unlock all 14+ clinical African recipes & guided cooking mode with MealOptimiza PRO 👑",
+        { duration: 4200 }
+      );
+      navigate("/upgrade");
+      return;
+    }
     setSelectedRecipe(recipe);
     setPortionMultiplier(recipe.baseServings);
     setIsCookingMode(false);
@@ -2659,7 +2694,9 @@ export default function Recipe() {
             </div>
           ) : (
             filteredRecipes.map((recipe) => {
-              const isCustom = recipe.id.startsWith("ai-") || !MASTER_RECIPES.some((m) => m.id === recipe.id);
+              const masterIndex = MASTER_RECIPES.findIndex((m) => m.id === recipe.id);
+              const isCustom = recipe.id.startsWith("ai-") || masterIndex === -1;
+              const isLocked = !isRecipeUnlockedForUser(masterIndex, isCustom, isUserPro);
               const plateImg = getVersionedImage(recipe.image || getFallbackPlateImage(recipe));
 
               return (
@@ -2710,6 +2747,13 @@ export default function Recipe() {
                         {isCustom && (
                           <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-[#164E3D]/90 text-white border border-emerald-300/40 shadow-xs">
                             Custom
+                          </span>
+                        )}
+
+                        {isLocked && (
+                          <span className="text-xs font-bold px-2.5 py-1 rounded-full bg-amber-400/95 text-stone-950 border border-amber-200 shadow-xs inline-flex items-center gap-1">
+                            <Lock className="h-3 w-3" />
+                            <span>PRO 👑</span>
                           </span>
                         )}
                       </div>
@@ -2793,8 +2837,14 @@ export default function Recipe() {
                         <span className="text-xs text-stone-400 dark:text-stone-400 font-medium block">Fats</span>
                         <span className="text-xs font-bold text-stone-900 dark:text-stone-100">{recipe.baseFats}g</span>
                       </div>
-                      <div className="bg-emerald-50 dark:bg-emerald-950/60 py-1.5 px-1 rounded-xl border border-emerald-200/60 dark:border-emerald-800/60 flex items-center justify-center text-[#164E3D] dark:text-emerald-300 font-semibold text-xs">
-                        <span>View ➔</span>
+                      <div
+                        className={`py-1.5 px-1 rounded-xl border flex items-center justify-center font-semibold text-xs ${
+                          isLocked
+                            ? "bg-amber-50 dark:bg-amber-950/50 border-amber-200/80 dark:border-amber-800/60 text-amber-800 dark:text-amber-300"
+                            : "bg-emerald-50 dark:bg-emerald-950/60 border-emerald-200/60 dark:border-emerald-800/60 text-[#164E3D] dark:text-emerald-300"
+                        }`}
+                      >
+                        <span>{isLocked ? "PRO 👑" : "View ➔"}</span>
                       </div>
                     </div>
                   </div>

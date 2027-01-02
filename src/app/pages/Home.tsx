@@ -70,6 +70,7 @@ import { initializeSampleData } from "../../utils/sampleData";
 import { projectId } from '/utils/supabase/info';
 import { getAccessToken } from '../../lib/supabase';
 import { createMealLog, getMealLogs, getHydrationLogs, createHydrationLog, deleteHydrationLog } from "../../lib/api";
+import { isVerifiedPro, canUseAiPlateScan, recordAiPlateScan } from "../../lib/freemiumGates";
 import { toast } from "sonner";
 import { celebrate } from "../components/celebrate";
 import { triggerHaptic } from "../utils/celebration";
@@ -125,6 +126,35 @@ export default function Home() {
   const { mode, parentMode, toggleParentMode } = useAppMode();
   const { t } = useLanguage();
   const mascot = useMascot();
+  const isUserPro = isVerifiedPro(profile, user?.id);
+
+  // Gated AI African Plate Scanner (2 free scans/week on Starter; unlimited on PRO)
+  const openGatedPlateScanner = () => {
+    triggerHaptic("medium");
+    const gate = canUseAiPlateScan(isUserPro, user?.id);
+    if (!gate.allowed) {
+      toast.info(
+        `You've used your ${gate.limit} free AI Plate Scans this week. Upgrade to MealOptimiza PRO for unlimited scans 👑`,
+        { duration: 4500 }
+      );
+      navigate("/upgrade");
+      return;
+    }
+    if (!isUserPro) {
+      const next = recordAiPlateScan(user?.id);
+      if (next.remaining === 0) {
+        toast.info("Last free AI Plate Scan this week — upgrade to PRO anytime for unlimited scans ✨", {
+          duration: 3500,
+        });
+      } else {
+        toast.info(`Free AI Plate Scan (${next.remaining} of ${next.limit} left this week)`, {
+          duration: 2500,
+        });
+      }
+    }
+    soundEffects.playCameraShutter();
+    setShowLocalFoodScanner(true);
+  };
 
   // Greet the user with a wave when the dashboard loads (then Avo settles to idle).
   useEffect(() => {
@@ -408,7 +438,6 @@ export default function Home() {
     }
   });
 
-  const isUserPro = Boolean(profile?.isPro && (profile?.plan === "pro" || profile?.plan === "family"));
   const [showProLockModal, setShowProLockModal] = useState(false);
   const [lockedProFeature, setLockedProFeature] = useState("");
 
@@ -896,7 +925,7 @@ export default function Home() {
         </div>
 
         {/* ============================================================ */}
-        {/* TAB 1: TODAY (Decluttered Daily Metabolic Fuel & Actions)      */}
+        {/* TAB 1: TODAY (Calm 4-Block YAZIO-Style Daily Layout)         */}
         {/* ============================================================ */}
         {activeHomeTab === "today" && (
           <motion.div
@@ -907,443 +936,243 @@ export default function Home() {
             transition={{ duration: 0.25 }}
             className="space-y-4"
           >
-            {/* 🌟 DESKTOP 2-COLUMN CLINICAL GRID (Mobile stays single-column) */}
+            {/* 🌟 DESKTOP 2-COLUMN CALM 4-BLOCK GRID (Mobile stays clean single-column) */}
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-6 items-start">
-              {/* LEFT COLUMN: Hero Health Score Rings + Quick Actions + Daily Energy Budget */}
+              {/* LEFT COLUMN: Block 1 (Metabolic Score Rings + Single Action Bar) + Block 2 (Daily Energy & 3 Macros) + Weekly Consistency */}
               <div className="lg:col-span-6 space-y-4">
-            {/* 🌟 1. HERO HEALTH SCORE RINGS (10X DYNAMIC UPGRADE) */}
-            <TriRingMetabolicFlower
-              score={dailyRings.healthScore}
-              fiberScore={dailyRings.fiberScore}
-              portionScore={dailyRings.portionScore}
-              waterScore={dailyRings.waterScore}
-              hasActivityToday={dailyRings.hasActivityToday}
-              statusBadge={dailyRings.statusBadge}
-              metrics={{
-                ...dailyRings.metrics,
-                proteinConsumed,
-                carbsConsumed,
-                fatsConsumed,
-              }}
-              onAddWater={handleWaterIncrease}
-              onOpenScanner={() => {
-                triggerHaptic("medium");
-                soundEffects.playCameraShutter();
-                setShowLocalFoodScanner(true);
-              }}
-              onQuickLog={handleQuickLogClick}
-            />
+                {/* 🌟 BLOCK 1: HERO METABOLIC SCORE RINGS (Single source of Scan / Quick Log / +1 Water) */}
+                <TriRingMetabolicFlower
+                  score={dailyRings.healthScore}
+                  fiberScore={dailyRings.fiberScore}
+                  portionScore={dailyRings.portionScore}
+                  waterScore={dailyRings.waterScore}
+                  hasActivityToday={dailyRings.hasActivityToday}
+                  statusBadge={dailyRings.statusBadge}
+                  metrics={{
+                    ...dailyRings.metrics,
+                    proteinConsumed,
+                    carbsConsumed,
+                    fatsConsumed,
+                  }}
+                  onAddWater={handleWaterIncrease}
+                  onOpenScanner={openGatedPlateScanner}
+                  onQuickLog={handleQuickLogClick}
+                />
 
-            {/* 🌟 3 CLEAN QUICK-ACTION TILES (Scan Plate, Quick Log, +1 Cup Water) */}
-            <div className="grid grid-cols-3 gap-2.5">
-              {/* Button 1: Scan Food Plate */}
-              <button
-                type="button"
-                onClick={() => {
-                  triggerHaptic("medium");
-                  soundEffects.playCameraShutter();
-                  setShowLocalFoodScanner(true);
-                }}
-                className="bg-white dark:bg-[#171E1B] rounded-3xl p-3 sm:p-3.5 text-stone-900 dark:text-stone-100 shadow-xs border border-stone-200/80 dark:border-stone-800 flex flex-col items-center justify-center gap-1.5 hover:border-emerald-600/40 active:scale-95 transition-all cursor-pointer group"
-              >
-                <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 flex items-center justify-center text-lg group-hover:scale-105 transition-transform border border-emerald-100 dark:border-emerald-900/40">
-                  <Camera size={20} />
-                </div>
-                <span className="text-xs font-semibold leading-tight text-center">Scan Plate</span>
-                <span className="text-xs text-stone-500 dark:text-stone-400 font-normal">Camera AI</span>
-              </button>
+                {/* 🌟 BLOCK 2: GLANCEABLE DAILY ENERGY BUDGET & 3-COLUMN MACROS */}
+                {dashboardPrefs.showEnergy && (
+                  <div className="bg-white dark:bg-[#171E1B] rounded-3xl p-4 sm:p-5 space-y-4 border border-stone-200/70 dark:border-stone-800/60 shadow-xs relative overflow-hidden">
+                    <div className="flex items-end justify-between">
+                      <div>
+                        <span className="text-xs font-medium uppercase tracking-wider text-stone-500 dark:text-stone-400">
+                          Daily Energy Budget
+                        </span>
+                        <div className="flex items-baseline gap-2 mt-0.5">
+                          <span className="text-3xl sm:text-4xl font-extrabold tracking-tight text-stone-900 dark:text-stone-100">
+                            {caloriesRemaining.toLocaleString()}
+                          </span>
+                          <span className="text-sm font-semibold text-stone-500 dark:text-stone-400">
+                            kcal left
+                          </span>
+                        </div>
+                      </div>
+                      <div className="text-right">
+                        <span className="text-xs font-semibold text-emerald-800 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/60 px-2.5 py-1 rounded-full border border-emerald-200 dark:border-emerald-800/60">
+                          {dailyProgress >= 100 ? "Goal Met 🎉" : `${dailyProgress}% Consumed`}
+                        </span>
+                        <div className="text-xs text-stone-500 dark:text-stone-400 mt-1">
+                          {caloriesConsumed.toLocaleString()} / {caloriesTarget.toLocaleString()} kcal
+                        </div>
+                      </div>
+                    </div>
 
-              {/* Button 2: Quick Log Meals */}
-              <button
-                type="button"
-                onClick={handleQuickLogClick}
-                className="bg-white dark:bg-[#171E1B] rounded-3xl p-3 sm:p-3.5 text-stone-900 dark:text-stone-100 shadow-xs border border-stone-200/80 dark:border-stone-800 flex flex-col items-center justify-center gap-1.5 hover:border-amber-500/40 active:scale-95 transition-all cursor-pointer group"
-              >
-                <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 flex items-center justify-center text-lg group-hover:scale-105 transition-transform border border-amber-100 dark:border-amber-900/40">
-                  <Zap size={20} />
-                </div>
-                <span className="text-xs font-semibold leading-tight text-center">Quick Log</span>
-                <span className="text-xs text-stone-500 dark:text-stone-400 font-normal">Common food</span>
-              </button>
+                    {/* Segmented 50-25-25 Golden Plate Balance Bar */}
+                    <div className="space-y-1.5">
+                      <div className="w-full bg-stone-100 dark:bg-zinc-800 h-3 rounded-full overflow-hidden flex gap-1 p-0.5">
+                        <div
+                          className="h-full bg-emerald-600 rounded-full transition-all duration-700"
+                          style={{ width: "50%" }}
+                          title="50% Vegetables, Soups & Fiber"
+                        />
+                        <div
+                          className="h-full bg-amber-500 rounded-full transition-all duration-700"
+                          style={{ width: "25%" }}
+                          title="25% Lean Protein"
+                        />
+                        <div
+                          className="h-full bg-orange-500 rounded-full transition-all duration-700"
+                          style={{ width: "25%" }}
+                          title="25% Complex Swallow & Carbs"
+                        />
+                      </div>
+                      <div className="flex items-center justify-between text-xs text-stone-500 dark:text-stone-400 px-0.5">
+                        <span className="flex items-center gap-1 font-medium"><span className="w-2 h-2 rounded-full bg-emerald-600 inline-block" /> 50% Greens &amp; Fiber</span>
+                        <span className="flex items-center gap-1 font-medium"><span className="w-2 h-2 rounded-full bg-amber-500 inline-block" /> 25% Protein</span>
+                        <span className="flex items-center gap-1 font-medium"><span className="w-2 h-2 rounded-full bg-orange-500 inline-block" /> 25% Complex Carbs</span>
+                      </div>
+                    </div>
 
-              {/* Button 3: +1 Cup Water */}
-              <div className="bg-white dark:bg-[#171E1B] rounded-3xl p-2.5 sm:p-3 text-stone-900 dark:text-stone-100 shadow-xs border border-stone-200/80 dark:border-stone-800 flex flex-col items-center justify-between gap-1 group">
-                <div
-                  onClick={handleWaterIncrease}
-                  className="w-full flex flex-col items-center justify-center gap-1 cursor-pointer active:scale-95 transition-transform"
-                  title="Tap to drink +1 cup of water"
-                >
-                  <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-sky-50 dark:bg-sky-950/60 text-sky-600 dark:text-sky-300 flex items-center justify-center group-hover:scale-105 transition-transform overflow-hidden relative border border-sky-100 dark:border-sky-900/40">
-                    <Mascot gesture="drink" size={38} className={isDrinkingWater ? "animate-pulse" : ""} />
+                    {/* Clean 3-Column Macro Grid (Protein | Carbs | Fats) */}
+                    <div className="grid grid-cols-3 gap-2.5 text-center text-xs">
+                      <div className="bg-stone-50 dark:bg-zinc-800/60 p-3 rounded-2xl border border-stone-100 dark:border-zinc-800 flex flex-col justify-between">
+                        <span className="text-xs font-semibold text-blue-700 dark:text-blue-400">Protein</span>
+                        <strong className="text-base font-bold text-stone-900 dark:text-stone-100 mt-0.5">{proteinConsumed}g</strong>
+                        <span className="text-xs text-stone-400">/ {proteinTarget}g</span>
+                      </div>
+                      <div className="bg-stone-50 dark:bg-zinc-800/60 p-3 rounded-2xl border border-stone-100 dark:border-zinc-800 flex flex-col justify-between">
+                        <span className="text-xs font-semibold text-emerald-700 dark:text-emerald-400">Carbs</span>
+                        <strong className="text-base font-bold text-stone-900 dark:text-stone-100 mt-0.5">{carbsConsumed}g</strong>
+                        <span className="text-xs text-stone-400">/ {carbsTarget}g</span>
+                      </div>
+                      <div className="bg-stone-50 dark:bg-zinc-800/60 p-3 rounded-2xl border border-stone-100 dark:border-zinc-800 flex flex-col justify-between">
+                        <span className="text-xs font-semibold text-amber-700 dark:text-amber-400">Fats</span>
+                        <strong className="text-base font-bold text-stone-900 dark:text-stone-100 mt-0.5">{fatsConsumed}g</strong>
+                        <span className="text-xs text-stone-400">/ {fatsTarget}g</span>
+                      </div>
+                    </div>
+
+                    {/* Progressive Disclosure: Clinical & Doctor Breakdown Accordion */}
+                    <div className="pt-2 border-t border-stone-100 dark:border-stone-800">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          triggerHaptic("light");
+                          setShowClinicalAccordion(!showClinicalAccordion);
+                        }}
+                        className="w-full py-2 px-3 rounded-xl bg-stone-50 hover:bg-stone-100 dark:bg-zinc-800/50 dark:hover:bg-zinc-800 text-stone-600 dark:text-stone-300 text-xs font-semibold flex items-center justify-between transition-all cursor-pointer"
+                      >
+                        <span className="flex items-center gap-1.5">
+                          <Stethoscope size={14} className="text-[#164E3D] dark:text-emerald-400" />
+                          <span>Clinical Breakdown &amp; Doctor Notes</span>
+                        </span>
+                        <ChevronDown size={14} className={`transition-transform duration-200 ${showClinicalAccordion ? "rotate-180" : ""}`} />
+                      </button>
+
+                      {showClinicalAccordion && (
+                        <div className="mt-2.5 p-3.5 rounded-2xl bg-stone-50/80 dark:bg-zinc-800/40 border border-stone-200/60 dark:border-zinc-700/60 space-y-2.5 text-xs">
+                          <div className="flex items-center justify-between">
+                            <span className="text-stone-600 dark:text-stone-400 font-medium">KDIGO Potassium Status:</span>
+                            <span className="font-semibold text-emerald-800 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/60 px-2 py-0.5 rounded-md">
+                              Safe (&lt; 2,000 mg)
+                            </span>
+                          </div>
+                          <div className="flex items-center justify-between">
+                            <span className="text-stone-600 dark:text-stone-400 font-medium">Sodium Intake Ceiling:</span>
+                            <span className="font-semibold text-stone-800 dark:text-stone-200">
+                              {todayLogs.reduce((s, l) => s + (Number(l?.sodium) || 0), 0)} / 1,800 mg
+                            </span>
+                          </div>
+                          <div className="flex items-center justify-between">
+                            <span className="text-stone-600 dark:text-stone-400 font-medium">Glycemic Load Category:</span>
+                            <span className="font-semibold text-teal-700 dark:text-teal-400">
+                              Low-to-Moderate (Steady)
+                            </span>
+                          </div>
+                          <div className="pt-2 flex gap-2">
+                            <button
+                              type="button"
+                              onClick={() => navigate("/glucose-insights")}
+                              className="flex-1 py-1.5 px-2.5 rounded-lg bg-white dark:bg-zinc-700 text-stone-800 dark:text-stone-200 font-medium text-xs border border-stone-200 dark:border-zinc-600 hover:bg-stone-50 text-center cursor-pointer"
+                            >
+                              Virtual CGM Curve →
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => navigate("/health-report")}
+                              className="flex-1 py-1.5 px-2.5 rounded-lg bg-[#164E3D] text-white font-medium text-xs hover:bg-[#113E30] text-center cursor-pointer"
+                            >
+                              Export Doctor PDF 📄
+                            </button>
+                          </div>
+                        </div>
+                      )}
+                    </div>
                   </div>
-                  <span className="text-xs font-semibold leading-tight text-center">+1 Water</span>
-                  <span className="text-xs text-stone-500 dark:text-stone-400 font-normal">{waterGlasses} of {waterGoal || 8} cups</span>
-                </div>
+                )}
 
-                {waterGlasses > 0 && (
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      handleWaterDecrease();
-                    }}
-                    className="mt-0.5 px-2 py-0.5 rounded-full bg-stone-100 hover:bg-rose-50 text-stone-600 hover:text-rose-700 text-xs font-medium transition-all cursor-pointer flex items-center gap-1 border border-stone-200/60 active:scale-95"
-                    title="Undo last glass (-1 cup)"
-                  >
-                    <RotateCcw size={10} />
-                    <span>Undo</span>
-                  </button>
+                {/* Compact Weekly Consistency Strip */}
+                {dashboardPrefs.showWeekly && (
+                  <div className="bg-white dark:bg-[#171E1B] rounded-3xl p-4 border border-stone-200/70 dark:border-stone-800/60 shadow-xs">
+                    <div className="flex items-center justify-between gap-2 mb-3">
+                      <div className="flex items-center gap-1.5 min-w-0">
+                        <Calendar className="h-4 w-4 text-[#164E3D] dark:text-emerald-400 shrink-0" />
+                        <span className="text-xs font-bold text-stone-900 dark:text-white uppercase tracking-wider truncate">
+                          {t('home.weeklyConsistency')}
+                        </span>
+                      </div>
+                      <div className="flex items-center gap-2 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => navigate("/logs", { state: { openAdd: true } })}
+                          className="text-[11px] font-bold text-[#164E3D] dark:text-emerald-300 hover:underline flex items-center gap-1 cursor-pointer bg-emerald-50 dark:bg-emerald-950/60 px-2.5 py-1 rounded-lg border border-emerald-200/60 dark:border-emerald-800/60 whitespace-nowrap"
+                        >
+                          <Plus size={11} className="shrink-0" />
+                          <span>Custom</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => navigate("/logs")}
+                          className="text-[11px] font-semibold text-stone-500 dark:text-stone-400 hover:text-stone-900 dark:hover:text-white flex items-center gap-0.5 cursor-pointer whitespace-nowrap"
+                        >
+                          <span>{t('home.viewAll')}</span>
+                          <ChevronRight className="h-3.5 w-3.5 shrink-0" />
+                        </button>
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-7 gap-1">
+                      {weekDays.map((day) => {
+                        const logged = day.count > 0;
+                        return (
+                          <button
+                            key={day.key}
+                            onClick={() => navigate("/logs", { state: { date: day.key } })}
+                            title={logged ? `${day.count} meals · ${day.calories} kcal` : 'No meals logged'}
+                            className={`flex flex-col items-center py-2 px-1 rounded-2xl transition-all cursor-pointer ${
+                              day.isToday
+                                ? "bg-[#164E3D] text-white shadow-xs"
+                                : logged
+                                ? "bg-emerald-50 border border-emerald-200 text-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-200"
+                                : "bg-stone-50 text-stone-600 dark:bg-zinc-800 dark:text-stone-400 hover:bg-stone-100"
+                            }`}
+                          >
+                            <span className={`text-xs font-medium mb-1 ${day.isToday ? "text-white font-semibold" : "text-stone-500"}`}>
+                              {day.label}
+                            </span>
+                            <span className="text-sm mb-0.5 leading-none">{logged ? "🍲" : "·"}</span>
+                            <span className={`text-xs ${day.isToday ? "text-white/90 font-semibold" : "text-stone-400"}`}>
+                              {logged ? `${day.count}m` : day.dateNum}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
                 )}
               </div>
-            </div>
 
-            {/* 🌟 ZONE 1: YAZIO-GRADE GLANCEABLE DAILY ENERGY GAUGE */}
-            {dashboardPrefs.showEnergy && (
-              <div className="bg-white dark:bg-[#171E1B] rounded-3xl p-4 sm:p-5 space-y-4 border border-stone-200/70 dark:border-stone-800/60 shadow-xs relative overflow-hidden">
-                {/* Remaining Energy Readout (YAZIO Metric Hierarchy) */}
-                <div className="flex items-end justify-between">
-                  <div>
-                    <span className="text-xs font-medium uppercase tracking-wider text-stone-500 dark:text-stone-400">
-                      Daily Energy Budget
-                    </span>
-                    <div className="flex items-baseline gap-2 mt-0.5">
-                      <span className="text-3xl sm:text-4xl font-extrabold tracking-tight text-stone-900 dark:text-stone-100">
-                        {caloriesRemaining.toLocaleString()}
-                      </span>
-                      <span className="text-sm font-semibold text-stone-500 dark:text-stone-400">
-                        kcal left
-                      </span>
-                    </div>
-                  </div>
-                  <div className="text-right">
-                    <span className="text-xs font-semibold text-emerald-800 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/60 px-2.5 py-1 rounded-full border border-emerald-200 dark:border-emerald-800/60">
-                      {dailyProgress >= 100 ? "Goal Met 🎉" : `${dailyProgress}% Consumed`}
-                    </span>
-                    <div className="text-xs text-stone-500 dark:text-stone-400 mt-1">
-                      {caloriesConsumed.toLocaleString()} / {caloriesTarget.toLocaleString()} kcal
-                    </div>
-                  </div>
-                </div>
-
-                {/* Segmented 50-25-25 Golden Plate Balance Bar */}
-                <div className="space-y-1.5">
-                  <div className="w-full bg-stone-100 dark:bg-zinc-800 h-3 rounded-full overflow-hidden flex gap-1 p-0.5">
-                    <div 
-                      className="h-full bg-emerald-600 rounded-full transition-all duration-700" 
-                      style={{ width: "50%" }}
-                      title="50% Vegetables, Soups & Fiber" 
-                    />
-                    <div 
-                      className="h-full bg-amber-500 rounded-full transition-all duration-700" 
-                      style={{ width: "25%" }}
-                      title="25% Lean Protein" 
-                    />
-                    <div 
-                      className="h-full bg-orange-500 rounded-full transition-all duration-700" 
-                      style={{ width: "25%" }}
-                      title="25% Complex Swallow & Carbs" 
-                    />
-                  </div>
-                  <div className="flex items-center justify-between text-xs text-stone-500 dark:text-stone-400 px-0.5">
-                    <span className="flex items-center gap-1 font-medium"><span className="w-2 h-2 rounded-full bg-emerald-600 inline-block" /> 50% Greens &amp; Fiber</span>
-                    <span className="flex items-center gap-1 font-medium"><span className="w-2 h-2 rounded-full bg-amber-500 inline-block" /> 25% Protein</span>
-                    <span className="flex items-center gap-1 font-medium"><span className="w-2 h-2 rounded-full bg-orange-500 inline-block" /> 25% Complex Carbs</span>
-                  </div>
-                </div>
-
-                {/* 4 Clean Macro Tiles */}
-                <div className="grid grid-cols-4 gap-2 text-center text-xs">
-                  <div className="bg-stone-50 dark:bg-zinc-800/60 p-2.5 rounded-2xl border border-stone-100 dark:border-zinc-800 flex flex-col justify-between">
-                    <span className="text-xs font-semibold text-blue-700 dark:text-blue-400">Protein</span>
-                    <strong className="text-sm font-bold text-stone-900 dark:text-stone-100 mt-0.5">{proteinConsumed}g</strong>
-                    <span className="text-xs text-stone-400">/ {proteinTarget}g</span>
-                  </div>
-                  <div className="bg-stone-50 dark:bg-zinc-800/60 p-2.5 rounded-2xl border border-stone-100 dark:border-zinc-800 flex flex-col justify-between">
-                    <span className="text-xs font-semibold text-emerald-700 dark:text-emerald-400">Carbs</span>
-                    <strong className="text-sm font-bold text-stone-900 dark:text-stone-100 mt-0.5">{carbsConsumed}g</strong>
-                    <span className="text-xs text-stone-400">/ {carbsTarget}g</span>
-                  </div>
-                  <div className="bg-stone-50 dark:bg-zinc-800/60 p-2.5 rounded-2xl border border-stone-100 dark:border-zinc-800 flex flex-col justify-between">
-                    <span className="text-xs font-semibold text-amber-700 dark:text-amber-400">Fats</span>
-                    <strong className="text-sm font-bold text-stone-900 dark:text-stone-100 mt-0.5">{fatsConsumed}g</strong>
-                    <span className="text-xs text-stone-400">/ {fatsTarget}g</span>
-                  </div>
-                  <div 
-                    id="tour-water-tracker"
-                    onClick={() => {
-                      triggerHaptic("medium");
-                      setShowWaterReminderModal(true);
-                    }}
-                    className="bg-sky-50/70 dark:bg-sky-950/40 p-2.5 rounded-2xl border border-sky-100 dark:border-sky-900/40 flex flex-col justify-between items-center text-center cursor-pointer hover:ring-2 hover:ring-sky-400/50 transition-all group"
-                    title="Tap to open Water Station"
-                  >
-                    <span className="text-xs font-semibold text-sky-700 dark:text-sky-300">Water</span>
-                    <strong className="text-sm font-bold text-sky-900 dark:text-sky-100 mt-0.5">{waterGlasses}/{waterGoal || 8}</strong>
-                    <span className="text-xs text-sky-600 dark:text-sky-400 font-medium">+1 Cup</span>
-                  </div>
-                </div>
-
-                {/* Progressive Disclosure: Clinical & Doctor Breakdown Accordion */}
-                <div className="pt-2 border-t border-stone-100 dark:border-stone-800">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      triggerHaptic("light");
-                      setShowClinicalAccordion(!showClinicalAccordion);
-                    }}
-                    className="w-full py-2 px-3 rounded-xl bg-stone-50 hover:bg-stone-100 dark:bg-zinc-800/50 dark:hover:bg-zinc-800 text-stone-600 dark:text-stone-300 text-xs font-semibold flex items-center justify-between transition-all cursor-pointer"
-                  >
-                    <span className="flex items-center gap-1.5">
-                      <Stethoscope size={14} className="text-[#164E3D] dark:text-emerald-400" />
-                      <span>Clinical Breakdown &amp; Doctor Notes</span>
-                    </span>
-                    <ChevronDown size={14} className={`transition-transform duration-200 ${showClinicalAccordion ? "rotate-180" : ""}`} />
-                  </button>
-
-                  {showClinicalAccordion && (
-                    <div className="mt-2.5 p-3.5 rounded-2xl bg-stone-50/80 dark:bg-zinc-800/40 border border-stone-200/60 dark:border-zinc-700/60 space-y-2.5 text-xs">
-                      <div className="flex items-center justify-between">
-                        <span className="text-stone-600 dark:text-stone-400 font-medium">KDIGO Potassium Status:</span>
-                        <span className="font-semibold text-emerald-800 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/60 px-2 py-0.5 rounded-md">
-                          Safe (&lt; 2,000 mg)
-                        </span>
-                      </div>
-                      <div className="flex items-center justify-between">
-                        <span className="text-stone-600 dark:text-stone-400 font-medium">Sodium Intake Ceiling:</span>
-                        <span className="font-semibold text-stone-800 dark:text-stone-200">
-                          {todayLogs.reduce((s, l) => s + (Number(l?.sodium) || 0), 0)} / 1,800 mg
-                        </span>
-                      </div>
-                      <div className="flex items-center justify-between">
-                        <span className="text-stone-600 dark:text-stone-400 font-medium">Glycemic Load Category:</span>
-                        <span className="font-semibold text-teal-700 dark:text-teal-400">
-                          Low-to-Moderate (Steady)
-                        </span>
-                      </div>
-                      <div className="pt-2 flex gap-2">
-                        <button
-                          type="button"
-                          onClick={() => navigate("/glucose-insights")}
-                          className="flex-1 py-1.5 px-2.5 rounded-lg bg-white dark:bg-zinc-700 text-stone-800 dark:text-stone-200 font-medium text-xs border border-stone-200 dark:border-zinc-600 hover:bg-stone-50 text-center cursor-pointer"
-                        >
-                          Virtual CGM Curve →
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => navigate("/health-report")}
-                          className="flex-1 py-1.5 px-2.5 rounded-lg bg-[#164E3D] text-white font-medium text-xs hover:bg-[#113E30] text-center cursor-pointer"
-                        >
-                          Export Doctor PDF 📄
-                        </button>
-                      </div>
-                    </div>
-                  )}
-                </div>
-              </div>
-            )}
-              </div>
-
-              {/* RIGHT COLUMN: Circadian Wave + Balanced African Plate & Live Glucose Forecast */}
+              {/* RIGHT COLUMN: Block 3 (Balanced African Plate & Live 2-Hr Blood Sugar Forecast) + Block 4 (1-Tap Quick-Log Shelf) */}
               <div className="lg:col-span-6 space-y-4">
-                <CircadianEnergyWave />
+                {/* 🌟 BLOCK 3: BALANCED AFRICAN PLATE & 2-HR SUGAR FORECAST */}
                 <div id="tour-plate-target">
                   <AfricanPlateSilhouette />
                 </div>
-              </div>
-            </div>
 
-            {/* 🌟 ZONE 3: TODAY'S TIMELY GENTLE TIP (Only 1 smart dynamic card) */}
-            {dashboardPrefs.showTip && (
-              <NextBestActionCard
-                mealsCount={todayLogs.length}
-                waterGlasses={waterGlasses}
-                onOpenScanner={() => setShowLocalFoodScanner(true)}
-                onOpenWater={() => setShowWaterReminderModal(true)}
-                onOpenQuickLog={() => {
-                  const el = document.getElementById("tour-quick-shelf") || document.getElementById("today-quick-shelf");
-                  if (el) el.scrollIntoView({ behavior: "smooth" });
-                }}
-              />
-            )}
-
-
-
-                        {/* 🛒 SMART MEAL PLANNING & GROCERY STORES PORTAL */}
-            <div className="grid grid-cols-2 gap-2.5 my-1">
-              {/* 📅 7-Day Meal Planner */}
-              <div
-                onClick={() => {
-                  triggerHaptic("medium");
-                  navigate("/plan-meal");
-                }}
-                className="bg-white dark:bg-[#171E1B] rounded-3xl p-3.5 sm:p-4 text-stone-900 dark:text-stone-100 shadow-xs border border-stone-200/80 dark:border-stone-800 cursor-pointer hover:border-emerald-600/40 active:scale-[0.98] transition-all flex flex-col justify-between group"
-              >
-                <div className="flex items-center justify-between mb-2">
-                  <span className="text-xl p-2 bg-emerald-50 dark:bg-emerald-950/60 rounded-2xl shrink-0 group-hover:scale-105 transition-transform text-emerald-800 dark:text-emerald-300">
-                    <Calendar size={18} />
-                  </span>
-                  <span className="text-xs font-semibold uppercase tracking-wider bg-emerald-100 dark:bg-emerald-950/80 text-emerald-900 dark:text-emerald-300 px-2 py-0.5 rounded-full">
-                    7-Day Plan
-                  </span>
-                </div>
-                <div>
-                  <h4 className="text-sm font-semibold text-stone-900 dark:text-stone-100 leading-tight">
-                    Meal Planner
-                  </h4>
-                  <p className="text-xs text-stone-500 dark:text-stone-400 font-normal line-clamp-1 mt-0.5">
-                    Personalized cultural plates
-                  </p>
-                </div>
-                <div className="flex items-center text-xs font-semibold text-[#164E3D] dark:text-emerald-400 mt-2 gap-0.5">
-                  <span>Plan 7 Days</span>
-                  <ChevronRight size={13} className="group-hover:translate-x-0.5 transition-transform" />
-                </div>
-              </div>
-
-              {/* 🛒 Smart Grocery & Affiliate Stores */}
-              <div
-                onClick={() => {
-                  triggerHaptic("medium");
-                  navigate("/grocery");
-                }}
-                className="bg-white dark:bg-[#171E1B] rounded-3xl p-3.5 sm:p-4 text-stone-900 dark:text-stone-100 shadow-xs border border-stone-200/80 dark:border-stone-800 cursor-pointer hover:border-amber-500/40 active:scale-[0.98] transition-all flex flex-col justify-between group"
-              >
-                <div className="flex items-center justify-between mb-2">
-                  <span className="text-xl p-2 bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 rounded-2xl shrink-0 group-hover:scale-105 transition-transform">
-                    <ShoppingCart size={18} />
-                  </span>
-                  <span className="text-xs font-semibold uppercase tracking-wider bg-amber-100 dark:bg-amber-950/80 text-amber-900 dark:text-amber-300 px-2 py-0.5 rounded-full">
-                    Aisles
-                  </span>
-                </div>
-                <div>
-                  <h4 className="text-sm font-semibold text-stone-900 dark:text-stone-100 leading-tight">
-                    Grocery &amp; Stores
-                  </h4>
-                  <p className="text-xs text-stone-500 dark:text-stone-400 font-normal line-clamp-1 mt-0.5">
-                    African staples &amp; ingredients
-                  </p>
-                </div>
-                <div className="flex items-center text-xs font-semibold text-amber-700 dark:text-amber-400 mt-2 gap-0.5">
-                  <span>Open Grocery</span>
-                  <ChevronRight size={13} className="group-hover:translate-x-0.5 transition-transform" />
+                {/* 🌟 BLOCK 4: 1-TAP QUICK-LOG SHELF */}
+                <div id="tour-quick-shelf" className="scroll-mt-20">
+                  <span id="today-quick-shelf" className="sr-only" />
+                  <QuickLogShelf
+                    onLogItem={handleQuickLogItem}
+                    onOpenSwallowSwap={() => setShowSwallowSwapModal(true)}
+                    onOpenVoice={() => setShowVoiceLogger(true)}
+                    onOpenWhatsApp={() => setShowWhatsAppModal(true)}
+                    onOpenScanner={openGatedPlateScanner}
+                    onOpenCustom={() => navigate("/logs", { state: { openAdd: true } })}
+                    isLogging={quickLogging}
+                  />
                 </div>
               </div>
             </div>
-
-            {/* 1-Tap Quick-Log Shelf */}
-            <div id="tour-quick-shelf" className="my-1 scroll-mt-20">
-              <span id="today-quick-shelf" className="sr-only" />
-              <QuickLogShelf
-                onLogItem={handleQuickLogItem}
-                onOpenSwallowSwap={() => setShowSwallowSwapModal(true)}
-                onOpenVoice={() => setShowVoiceLogger(true)}
-                onOpenWhatsApp={() => setShowWhatsAppModal(true)}
-                onOpenScanner={() => setShowLocalFoodScanner(true)}
-                onOpenCustom={() => navigate("/logs", { state: { openAdd: true } })}
-                isLogging={quickLogging}
-              />
-            </div>
-
-            {/* 🌟 ZONE 5: COMMUNITY CHALLENGE & STORIES CAROUSEL CARD */}
-            {dashboardPrefs.showChallenge && (
-              <div className="bg-gradient-to-r from-amber-600 via-orange-600 to-amber-700 rounded-3xl p-4 sm:p-5 text-white shadow-xs flex items-center justify-between gap-3 relative overflow-hidden">
-                <div className="flex items-center gap-3 min-w-0">
-                  <div className="p-2.5 bg-white/20 backdrop-blur-md rounded-2xl text-xl shrink-0">
-                    🔥
-                  </div>
-                  <div className="min-w-0">
-                    <span className="text-xs font-semibold uppercase tracking-wider bg-amber-300 text-stone-950 px-2 py-0.5 rounded-full">
-                      Community Challenge
-                    </span>
-                    <h3 className="text-sm sm:text-base font-bold text-white mt-1 leading-tight truncate">
-                      21-Day Blood Sugar Reset
-                    </h3>
-                    <p className="text-xs text-amber-100 font-normal truncate">
-                      1,420 members • Tap to join
-                    </p>
-                  </div>
-                </div>
-
-                <div className="flex items-center gap-2 shrink-0">
-                  <button
-                    type="button"
-                    onClick={() => navigate("/challenge")}
-                    className="px-3.5 py-2 bg-white text-stone-900 font-semibold text-xs rounded-xl shadow-xs hover:bg-amber-50 active:scale-95 transition-all cursor-pointer"
-                  >
-                    Join
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setShowFoodWrapped(true)}
-                    className="p-2 bg-white/20 hover:bg-white/30 text-white rounded-xl border border-white/20 transition-all cursor-pointer"
-                    title="Food Wrapped Story"
-                  >
-                    🏆
-                  </button>
-                </div>
-              </div>
-            )}
-
-            {/* Weekly Consistency & Market Sync */}
-            {dashboardPrefs.showWeekly && (
-              <div className="glass-card rounded-3xl p-4 shadow-lg">
-                <div className="flex items-center justify-between gap-2 mb-3">
-                  <div className="flex items-center gap-1.5 min-w-0">
-                    <Calendar className="h-4 w-4 text-[#126778] dark:text-teal-300 shrink-0" />
-                    <span className="text-xs font-black text-gray-900 dark:text-white uppercase tracking-wider truncate">
-                      {t('home.weeklyConsistency')}
-                    </span>
-                  </div>
-                  <div className="flex items-center gap-2 shrink-0">
-                    <button
-                      type="button"
-                      onClick={() => navigate("/logs", { state: { openAdd: true } })}
-                      className="text-[11px] font-black text-[#126778] dark:text-teal-300 hover:underline flex items-center gap-1 cursor-pointer bg-teal-50 dark:bg-teal-950/60 px-2.5 py-1 rounded-lg border border-teal-200/60 dark:border-teal-800/60 whitespace-nowrap"
-                    >
-                      <Plus size={11} className="shrink-0" />
-                      <span>Custom</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => navigate("/logs")}
-                      className="text-[11px] font-bold text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white flex items-center gap-0.5 cursor-pointer whitespace-nowrap"
-                    >
-                      <span>{t('home.viewAll')}</span>
-                      <ChevronRight className="h-3.5 w-3.5 shrink-0" />
-                    </button>
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-7 gap-1">
-                  {weekDays.map((day) => {
-                    const logged = day.count > 0;
-                    return (
-                      <button
-                        key={day.key}
-                        onClick={() => navigate("/logs", { state: { date: day.key } })}
-                        title={logged ? `${day.count} meals · ${day.calories} kcal` : 'No meals logged'}
-                        className={`flex flex-col items-center py-2.5 px-1 rounded-2xl transition-all cursor-pointer ${
-                          day.isToday
-                            ? "bg-[#164E3D] text-white shadow-xs scale-105"
-                            : logged
-                            ? "bg-emerald-50 border border-emerald-200 text-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-200"
-                            : "bg-stone-50 text-stone-600 dark:bg-zinc-800 dark:text-stone-400 hover:bg-stone-100"
-                        }`}
-                      >
-                        <span className={`text-xs font-medium mb-1 ${day.isToday ? "text-white font-semibold" : "text-stone-500"}`}>
-                          {day.label}
-                        </span>
-                        <span className="text-base mb-0.5 leading-none">{logged ? "🍲" : "·"}</span>
-                        <span className={`text-xs ${day.isToday ? "text-white/90 font-semibold" : "text-stone-400"}`}>
-                          {logged ? `${day.count}m` : day.dateNum}
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            )}
           </motion.div>
         )}
 

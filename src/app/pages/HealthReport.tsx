@@ -30,8 +30,12 @@ import {
   Utensils,
   Zap,
   Layers,
+  Lock,
 } from "lucide-react";
 import { toast } from "sonner";
+import { useUser } from "../contexts/UserContext";
+import { useAuth } from "../contexts/AuthContext";
+import { isVerifiedPro } from "../../lib/freemiumGates";
 import {
   getUserProfile,
   getBiometrics,
@@ -65,8 +69,11 @@ const fmtDay = (d: string | Date) =>
 export default function HealthReport() {
   const navigate = useNavigate();
   const mascot = useMascot();
+  const { profile: userContextProfile } = useUser();
+  const { user } = useAuth();
 
   const [profile, setProfile] = useState<any>(null);
+  const isUserPro = isVerifiedPro(userContextProfile || profile, user?.id);
   const [biometrics, setBiometrics] = useState<any[]>([]);
   const [medications, setMedications] = useState<any[]>([]);
   const [weights, setWeights] = useState<any[]>([]);
@@ -246,13 +253,26 @@ export default function HealthReport() {
       .slice(0, 15);
   }, [meals, glucose, bp, symptoms]);
 
+  const requireProForExport = (actionLabel: string): boolean => {
+    if (isUserPro) return true;
+    triggerHaptic("medium");
+    toast.info(
+      `Upgrade to MealOptimiza PRO to ${actionLabel} clean Doctor-ready clinical reports 👑`,
+      { duration: 4500 }
+    );
+    navigate("/upgrade");
+    return false;
+  };
+
   const handlePrint = () => {
+    if (!requireProForExport("print or download")) return;
     triggerHaptic("medium");
     mascot.write();
     window.print();
   };
 
   const handleCopySummary = () => {
+    if (!requireProForExport("copy")) return;
     triggerHaptic("light");
     const summaryText = `*Clinical Summary & Dietary Prescription for ${profile?.name || "Patient"}*
 • Conditions: ${profile?.medicalCondition || "General Wellness & Metabolic Health"}
@@ -272,6 +292,7 @@ export default function HealthReport() {
   };
 
   const handleShare = async () => {
+    if (!requireProForExport("share")) return;
     if (navigator.share) {
       try {
         await navigator.share({
@@ -389,8 +410,8 @@ export default function HealthReport() {
             onClick={handlePrint}
             className="flex items-center gap-1.5 bg-white text-[#126778] hover:bg-teal-50 px-3.5 py-1.5 rounded-xl text-xs font-black shadow-sm transition-all cursor-pointer"
           >
-            <Printer size={15} />
-            <span>Print / Save PDF</span>
+            {isUserPro ? <Printer size={15} /> : <Lock size={14} className="text-amber-600" />}
+            <span>{isUserPro ? "Print / Save PDF" : "Unlock PDF 👑"}</span>
           </button>
         </div>
       </div>
@@ -414,7 +435,9 @@ export default function HealthReport() {
                   {reportMode === "brief" ? "1-Page Doctor & Dietitian Brief" : "Full 30-Day Evidence Dossier"}
                 </h3>
                 <p className="text-[11px] text-teal-100 font-medium">
-                  Includes 30-day vitals, MyAfricanPlate hand portions, and cardio electrolyte ratios formatted for physician review.
+                  {isUserPro
+                    ? "Includes 30-day vitals, MyAfricanPlate hand portions, and cardio electrolyte ratios formatted for physician review."
+                    : "Preview Mode — Upgrade to MealOptimiza PRO to export & print clean Doctor-ready PDFs for your next clinic visit."}
                 </p>
               </div>
             </div>
@@ -422,7 +445,7 @@ export default function HealthReport() {
               onClick={handlePrint}
               className="bg-white text-[#126778] hover:bg-teal-50 px-3 py-2 rounded-xl text-xs font-black shrink-0 shadow-xs cursor-pointer"
             >
-              Print 1-Pager
+              {isUserPro ? "Print 1-Pager" : "Unlock PDF 👑"}
             </button>
           </div>
 

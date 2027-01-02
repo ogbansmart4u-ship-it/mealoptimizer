@@ -522,16 +522,14 @@ async function synthesizeWithGeminiNaijaVoice(
 }
 
 // ============================================================================
-// DAILY FREE USER QUOTA & ABUSE REGULATION (Protects $20 Budget)
+// DAILY FREE USER QUOTA & ABUSE REGULATION
 // ============================================================================
-export const DAILY_FREE_VOICE_LIMIT = 20;
+export const DAILY_FREE_VOICE_LIMIT = 2;
 
-// Auto-enable unlimited voice for app owner / active testing
+// Ensure legacy admin bypass flag is removed so Starter limits are enforced cleanly
 if (typeof window !== "undefined") {
   try {
-    if (!localStorage.getItem("mo_admin_unlimited_voice")) {
-      localStorage.setItem("mo_admin_unlimited_voice", "true");
-    }
+    localStorage.removeItem("mo_admin_unlimited_voice");
   } catch {}
 }
 

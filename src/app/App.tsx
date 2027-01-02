@@ -57,7 +57,7 @@ try {
 // 🧹 Mobile & Tablet Cache Engine: Purge old cache stores & sync to v10.6
 try {
   if (typeof window !== "undefined") {
-    const CURRENT_ASSET_VER = "v10.38-mobile-header-spacing-20270102";
+    const CURRENT_ASSET_VER = "v10.39-yazio-home-freemium-20270102";
     const storedVer = localStorage.getItem("mealoptimizer_asset_ver");
     if (storedVer !== CURRENT_ASSET_VER) {
       if ("caches" in window) {

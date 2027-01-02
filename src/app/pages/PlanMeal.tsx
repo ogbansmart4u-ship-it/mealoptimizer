@@ -1,6 +1,8 @@
 import React, { useState, useEffect, useMemo } from "react";
 import { useNavigate } from "react-router";
 import { useUser } from "../contexts/UserContext";
+import { useAuth } from "../contexts/AuthContext";
+import { isVerifiedPro, isPlanDayUnlockedForUser } from "../../lib/freemiumGates";
 import { useLanguage } from "../contexts/LanguageContext";
 import { useLocation } from "../contexts/LocationContext";
 import { createMealLog } from "../../lib/api";
@@ -37,6 +39,7 @@ import {
   Sun,
   Moon,
   Zap,
+  Lock,
 } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "../components/ui/dialog";
 import { Button } from "../components/ui/button";
@@ -738,6 +741,8 @@ function getTodayDayIndex(): number {
 export default function PlanMeal() {
   const navigate = useNavigate();
   const { profile } = useUser();
+  const { user } = useAuth();
+  const isUserPro = isVerifiedPro(profile, user?.id);
   const { language, setLanguage, t } = useLanguage();
   const { selectedLocation } = useLocation();
 
@@ -931,8 +936,17 @@ export default function PlanMeal() {
     }
   };
 
-  // 1-Tap Export All 7 Days to Grocery Checklist
+  // 1-Tap Export All 7 Days to Grocery Checklist (PRO feature)
   const handleExportWholeWeekToGrocery = () => {
+    if (!isUserPro) {
+      triggerHaptic("medium");
+      toast.info(
+        "Upgrade to MealOptimiza PRO to export all 7 days straight to your Smart Grocery list 👑",
+        { duration: 4200 }
+      );
+      navigate("/upgrade");
+      return;
+    }
     triggerHaptic("success");
     triggerConfetti("burst");
 
@@ -1138,17 +1152,29 @@ export default function PlanMeal() {
           {SEVEN_DAY_PLANS.map((day) => {
             const isActive = day.dayIndex === activeDayIndex;
             const isToday = day.dayIndex === todayDayIndex;
+            const isDayLocked = !isPlanDayUnlockedForUser(day.dayIndex, todayDayIndex, isUserPro);
             return (
               <button
                 key={day.dayIndex}
                 onClick={() => {
                   soundEffects.playTactileTick();
+                  if (isDayLocked) {
+                    triggerHaptic("medium");
+                    toast.info(
+                      "Today & Day 1 are free to preview. Unlock the full 7-Day African Meal Plan with MealOptimiza PRO 👑",
+                      { duration: 4200 }
+                    );
+                    navigate("/upgrade");
+                    return;
+                  }
                   triggerHaptic("light");
                   setActiveDayIndex(day.dayIndex);
                 }}
                 className={`flex-1 min-w-[48px] py-2 px-1 rounded-2xl text-center transition-all cursor-pointer flex flex-col items-center gap-0.5 relative ${
                   isActive
                     ? "bg-gradient-to-b from-[#126778] to-[#0d4f5c] text-white shadow-lg scale-105 ring-2 ring-teal-400/50"
+                    : isDayLocked
+                    ? "bg-slate-100/90 dark:bg-zinc-900/70 text-slate-400 dark:text-zinc-500 border border-amber-300/50 dark:border-amber-800/40 hover:border-amber-400"
                     : "bg-white dark:bg-zinc-800 text-slate-600 dark:text-zinc-400 border border-slate-200/80 dark:border-zinc-700 hover:bg-teal-50/50"
                 }`}
               >
@@ -1159,6 +1185,11 @@ export default function PlanMeal() {
                     }`}
                   >
                     Today
+                  </span>
+                )}
+                {!isToday && isDayLocked && (
+                  <span className="text-[7px] font-black uppercase tracking-wider px-1.5 py-0.2 rounded-full leading-tight bg-amber-400 text-slate-950 inline-flex items-center gap-0.5">
+                    <Lock size={7} /> PRO
                   </span>
                 )}
                 <span className={`text-[9.5px] font-black uppercase ${isActive ? "text-amber-300" : "text-slate-400"}`}>
@@ -1433,8 +1464,12 @@ export default function PlanMeal() {
             onClick={handleExportWholeWeekToGrocery}
             className="w-full py-3.5 bg-gradient-to-r from-[#126778] via-[#0f5462] to-[#126778] text-white font-black text-xs rounded-2xl shadow-lg hover:scale-102 active:scale-98 transition-all cursor-pointer flex items-center justify-center gap-2 border border-teal-300/30"
           >
-            <ShoppingCart size={16} className="text-amber-300" />
-            <span>Export All 7 Days to Grocery (Instacart/Chowdeck) 🛒</span>
+            {isUserPro ? <ShoppingCart size={16} className="text-amber-300" /> : <Lock size={15} className="text-amber-300" />}
+            <span>
+              {isUserPro
+                ? "Export All 7 Days to Grocery (Instacart/Chowdeck) 🛒"
+                : "Unlock 7-Day Auto-Grocery Export (PRO 👑)"}
+            </span>
           </button>
 
           <button
