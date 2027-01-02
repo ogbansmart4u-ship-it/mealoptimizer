@@ -114,12 +114,14 @@ export default function Home() {
   const navigate = useNavigate();
   const reduce = useReducedMotion();
   const { selectedLocation, getRegionalKey } = useLocation();
-  const { userName, profilePicture, profile } = useUser();
-  const { user } = useAuth();
+  const { userName, profilePicture, profile, loading: profileLoading } = useUser();
+  const { user, loading: authLoading } = useAuth();
   const isGuest =
-    !user ||
-    profile?.id === "guest-user" ||
-    (typeof window !== "undefined" && localStorage.getItem("mealoptimiza_guest_mode") === "true");
+    !authLoading &&
+    !profileLoading &&
+    (!user ||
+      profile?.id === "guest-user" ||
+      (typeof window !== "undefined" && localStorage.getItem("mealoptimiza_guest_mode") === "true"));
   const { mode, parentMode, toggleParentMode } = useAppMode();
   const { t } = useLanguage();
   const mascot = useMascot();
@@ -673,16 +675,23 @@ export default function Home() {
       )}
 
       {/* Header */}
-      <div className="bg-white/80 dark:bg-[#171E1B]/80 backdrop-blur-xl px-4 sm:px-6 pt-9 pb-4 border-b border-stone-200/60 dark:border-stone-800/60 shadow-[0_2px_12px_rgba(0,0,0,0.02)] relative z-20">
+      <div className="bg-white/80 dark:bg-[#171E1B]/80 backdrop-blur-xl px-3 sm:px-6 pt-7 sm:pt-8 pb-4 border-b border-stone-200/60 dark:border-stone-800/60 shadow-[0_2px_12px_rgba(0,0,0,0.02)] relative z-20">
+        <div className="max-w-2xl lg:max-w-5xl mx-auto w-full">
         {/* Top Brand & Profile Avatar Bar */}
-        <div className="flex items-center justify-between gap-3 mb-3.5">
-          {/* Top Left: Clean Brand Anchor */}
-          <div className="flex items-center">
-            <AppLogo size="sm" />
+        <div className="flex items-center justify-between gap-2 mb-3.5">
+          {/* Top Left: Clean Brand Anchor on Mobile; Hidden on Desktop where Left Sidebar displays Logo */}
+          <div className="flex items-center min-w-0">
+            <div className="lg:hidden shrink-0">
+              <AppLogo size="sm" />
+            </div>
+            <div className="hidden lg:flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-stone-500 dark:text-stone-400">
+              <span className="h-2 w-2 rounded-full bg-emerald-500" />
+              <span>Daily Metabolic Command Center</span>
+            </div>
           </div>
 
-          {/* Top Right: Ask Sarah & Avatar */}
-          <div className="flex items-center gap-2">
+          {/* Top Right: Ask Sarah & Avatar (No 2-line wrap, zero edge clip on 390px) */}
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
             <button
               id="tour-ask-sarah"
               type="button"
@@ -690,7 +699,7 @@ export default function Home() {
                 triggerHaptic("medium");
                 setShowConciergeModal(true);
               }}
-              className="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 bg-[#164E3D] hover:bg-[#113E30] text-white rounded-full shadow-xs transition-all cursor-pointer border border-[#164E3D]/30"
+              className="inline-flex items-center gap-1 text-[11px] sm:text-xs font-semibold px-2.5 sm:px-3 py-1.5 bg-[#164E3D] hover:bg-[#113E30] text-white rounded-full shadow-xs transition-all cursor-pointer border border-[#164E3D]/30 whitespace-nowrap shrink-0"
             >
               <span>Ask Sarah</span>
             </button>
@@ -700,11 +709,14 @@ export default function Home() {
 
         {/* Hero Greeting & Privacy-Protected Status Bar */}
         <div className="flex items-center justify-between gap-3 pt-0.5">
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-3 min-w-0">
             <Mascot gesture="wave" size={48} className="shrink-0 drop-shadow-xs" />
-            <div>
-              <h2 className="text-lg sm:text-xl font-bold text-stone-900 dark:text-stone-100 leading-tight">
-                {getTimeBasedGreeting()}, {userName || "Friend"}
+            <div className="min-w-0">
+              <h2 className="text-lg sm:text-xl font-bold text-stone-900 dark:text-stone-100 leading-tight truncate">
+                {getTimeBasedGreeting()},{" "}
+                {authLoading || profileLoading
+                  ? (user?.user_metadata?.full_name || user?.user_metadata?.name || userName || "")
+                  : (userName || user?.user_metadata?.full_name || user?.user_metadata?.name || "Friend")}
               </h2>
               {/* Privacy-Preserved Subtitle: Date & Quick Chips */}
               <div className="flex items-center gap-2 flex-wrap mt-1 text-xs">
@@ -766,6 +778,7 @@ export default function Home() {
             </div>
           </div>
         </div>
+        </div>
       </div>
 
       {parentMode ? (
@@ -792,7 +805,7 @@ export default function Home() {
       {typeof window !== "undefined" &&
         localStorage.getItem("onboardingComplete") !== "true" &&
         localStorage.getItem("hasCompletedHealthSetup") !== "true" && (
-          <div className="px-3.5 sm:px-6 max-w-2xl mx-auto w-full mb-3">
+          <div className="px-3.5 sm:px-6 max-w-2xl lg:max-w-5xl mx-auto w-full mb-3 mt-3">
             <div
               onClick={() => {
                 triggerHaptic("medium");
@@ -822,7 +835,7 @@ export default function Home() {
         )}
 
       {/* Main Content Area with Tabbed Architecture */}
-      <div className="px-3.5 sm:px-6 mt-2 max-w-2xl mx-auto w-full min-w-0">
+      <div className="px-3.5 sm:px-6 mt-2 max-w-2xl lg:max-w-5xl mx-auto w-full min-w-0">
         {/* Segmented Tab Navigation Control */}
         <div className="sticky top-3 z-30 bg-white/90 dark:bg-[#171E1B]/90 backdrop-blur-xl p-1 rounded-2xl shadow-xs border border-stone-200/80 dark:border-stone-800/80 flex gap-1 mb-4 transition-all">
           <button
@@ -877,6 +890,10 @@ export default function Home() {
             transition={{ duration: 0.25 }}
             className="space-y-4"
           >
+            {/* 🌟 DESKTOP 2-COLUMN CLINICAL GRID (Mobile stays single-column) */}
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-6 items-start">
+              {/* LEFT COLUMN: Hero Health Score Rings + Quick Actions + Daily Energy Budget */}
+              <div className="lg:col-span-6 space-y-4">
             {/* 🌟 1. HERO HEALTH SCORE RINGS (10X DYNAMIC UPGRADE) */}
             <TriRingMetabolicFlower
               score={dailyRings.healthScore}
@@ -961,13 +978,6 @@ export default function Home() {
                   </button>
                 )}
               </div>
-            </div>
-
-            {/* 🌟 2. DAILY TIME REMINDER & BALANCED AFRICAN PLATE */}
-            <CircadianEnergyWave />
-
-            <div id="tour-plate-target">
-              <AfricanPlateSilhouette />
             </div>
 
             {/* 🌟 ZONE 1: YAZIO-GRADE GLANCEABLE DAILY ENERGY GAUGE */}
@@ -1114,8 +1124,16 @@ export default function Home() {
                 </div>
               </div>
             )}
+              </div>
 
-
+              {/* RIGHT COLUMN: Circadian Wave + Balanced African Plate & Live Glucose Forecast */}
+              <div className="lg:col-span-6 space-y-4">
+                <CircadianEnergyWave />
+                <div id="tour-plate-target">
+                  <AfricanPlateSilhouette />
+                </div>
+              </div>
+            </div>
 
             {/* 🌟 ZONE 3: TODAY'S TIMELY GENTLE TIP (Only 1 smart dynamic card) */}
             {dashboardPrefs.showTip && (

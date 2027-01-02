@@ -488,14 +488,14 @@ export default function Profile() {
               <Crown className="h-5 w-5 fill-stone-950" />
             </div>
             <div className="min-w-0">
-              <div className="flex items-center gap-2">
-                <h3 className="font-bold text-sm text-white">MealOptimiza PRO Status</h3>
-                <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-emerald-500 text-white uppercase tracking-wider">
+              <div className="flex items-center gap-2 flex-wrap">
+                <h3 className="font-bold text-sm text-white whitespace-nowrap">MealOptimiza PRO</h3>
+                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500 text-white uppercase tracking-wider whitespace-nowrap shrink-0">
                   {subStatus.isPro ? "ACTIVE 👑" : "UPGRADE"}
                 </span>
               </div>
-              <p className="text-xs text-stone-300 mt-0.5 truncate">
-                Unlimited AI Vision, WhatsApp Food Bot, Physician PDF & Spike Shield
+              <p className="text-xs text-stone-300 mt-0.5 leading-snug">
+                Unlimited AI scans, WhatsApp logger, Doctor PDF &amp; Spike Shield
               </p>
             </div>
           </div>
@@ -515,8 +515,8 @@ export default function Profile() {
               </div>
             </div>
 
-            <span className="text-xs font-semibold uppercase px-2.5 py-1 rounded-full bg-stone-100 dark:bg-stone-800 text-[#164E3D] dark:text-emerald-400 border border-stone-200 dark:border-stone-700">
-              {subStatus.isPro ? "PRO CUSTOMIZER 👑" : "FREE PLAN"}
+            <span className="text-[11px] font-semibold uppercase px-2.5 py-1 rounded-full bg-stone-100 dark:bg-stone-800 text-[#164E3D] dark:text-emerald-400 border border-stone-200 dark:border-stone-700 whitespace-nowrap shrink-0">
+              {subStatus.isPro ? "PRO 👑" : "FREE PLAN"}
             </span>
           </div>
 
@@ -524,16 +524,16 @@ export default function Profile() {
             {/* 🧬 THORNE CERTIFIED DIASPORA MICRONUTRIENT SHIELD */}
             <div className="mt-3 p-3.5 bg-stone-50 dark:bg-stone-800/60 rounded-2xl border border-stone-200/80 dark:border-stone-700 flex items-center justify-between gap-3">
               <div className="flex items-center gap-2.5 min-w-0">
-                <span className="text-xl p-1 bg-white dark:bg-stone-700 rounded-xl shadow-2xs">☀️</span>
+                <span className="text-xl p-1 bg-white dark:bg-stone-700 rounded-xl shadow-2xs shrink-0">☀️</span>
                 <div className="min-w-0">
-                  <span className="text-xs font-bold uppercase text-[#164E3D] dark:text-emerald-400 tracking-wider">Diaspora Micronutrient Shield</span>
-                  <p className="text-xs font-bold text-stone-900 dark:text-white truncate">Thorne Clinical D3+K2 &amp; Methyl-B12</p>
+                  <span className="text-[10.5px] font-bold uppercase text-[#164E3D] dark:text-emerald-400 tracking-wider block">Micronutrient Shield</span>
+                  <p className="text-xs font-bold text-stone-900 dark:text-white leading-snug mt-0.5">Thorne Clinical D3+K2 &amp; B12</p>
                 </div>
               </div>
               <button
                 type="button"
                 onClick={() => openAffiliateProduct("thorne-vitamin-d3")}
-                className="px-3 py-1.5 bg-[#164E3D] hover:bg-[#113E30] text-white text-xs font-bold rounded-xl shadow-xs hover:scale-105 active:scale-95 transition-all shrink-0 cursor-pointer"
+                className="px-3 py-1.5 bg-[#164E3D] hover:bg-[#113E30] text-white text-xs font-bold rounded-xl shadow-xs hover:scale-105 active:scale-95 transition-all shrink-0 cursor-pointer whitespace-nowrap"
               >
                 View Kit 🧬
               </button>

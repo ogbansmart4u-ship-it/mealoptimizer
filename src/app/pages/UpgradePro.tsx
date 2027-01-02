@@ -28,6 +28,7 @@ import {
   Clock,
   Sparkle,
   Camera,
+  Globe,
 } from "lucide-react";
 import {
   SUBSCRIPTION_PLANS,
@@ -249,13 +250,13 @@ export default function UpgradePro() {
                 triggerHaptic("light");
                 setTargetAudience("b2b");
               }}
-              className={`px-4 sm:px-6 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all flex items-center gap-2 cursor-pointer ${
+              className={`px-3.5 sm:px-6 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all flex items-center gap-1.5 cursor-pointer whitespace-nowrap ${
                 targetAudience === "b2b"
-                  ? "bg-gradient-to-r from-teal-400 via-cyan-400 to-emerald-400 text-slate-950 font-black shadow-md"
+                  ? "bg-gradient-to-r from-amber-400 via-amber-500 to-yellow-500 text-stone-950 font-black shadow-md"
                   : "text-stone-400 hover:text-white"
               }`}
             >
-              <Building size={14} />
+              <Building size={14} className="shrink-0" />
               <span>Clinics &amp; Dietitians</span>
               <span className="bg-amber-400/20 text-amber-300 text-[9px] px-1.5 py-0.5 rounded-full font-black uppercase">
                 B2B
@@ -275,13 +276,13 @@ export default function UpgradePro() {
                   triggerHaptic("light");
                   setCurrency(c);
                 }}
-                className={`px-4 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+                className={`px-3.5 sm:px-4 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
                   currency === c
                     ? "bg-[#164E3D] text-white shadow-sm border border-emerald-400/30"
                     : "text-stone-400 hover:text-white"
                 }`}
               >
-                {c === "NGN" ? "₦ NGN (Nigeria)" : c === "USD" ? "$ USD (US / Global)" : "£ GBP (UK)"}
+                {c === "NGN" ? "₦ NGN" : c === "USD" ? "$ USD" : "£ GBP"}
               </button>
             ))}
           </div>
@@ -345,18 +346,18 @@ export default function UpgradePro() {
                 >
                   {/* Top Badge */}
                   {isCurrent ? (
-                    <div className="absolute -top-3.5 left-1/2 -translate-x-1/2 bg-emerald-400 text-stone-950 px-4 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider shadow-md flex items-center gap-1">
+                    <div className="absolute -top-3.5 left-1/2 -translate-x-1/2 bg-emerald-400 text-stone-950 px-3.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider shadow-md flex items-center gap-1 whitespace-nowrap">
                       <Check size={11} strokeWidth={3} />
-                      <span>Active Current Plan</span>
+                      <span>Current Plan</span>
                     </div>
                   ) : isFamily ? (
-                    <div className="absolute -top-3.5 left-1/2 -translate-x-1/2 bg-gradient-to-r from-amber-400 to-yellow-400 text-stone-950 px-4 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider shadow-md flex items-center gap-1">
-                      <Users size={12} />
-                      <span>Peace of Mind for Parents</span>
+                    <div className="absolute -top-3.5 left-1/2 -translate-x-1/2 bg-gradient-to-r from-amber-400 to-yellow-400 text-stone-950 px-3.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider shadow-md flex items-center gap-1 whitespace-nowrap">
+                      <Users size={11} />
+                      <span>Parent Care</span>
                     </div>
                   ) : isPro ? (
-                    <div className="absolute -top-3.5 left-1/2 -translate-x-1/2 bg-emerald-500/90 text-white px-3.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider shadow-md">
-                      Personal Health Shield
+                    <div className="absolute -top-3.5 left-1/2 -translate-x-1/2 bg-emerald-500 text-white px-3.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider shadow-md whitespace-nowrap">
+                      Most Popular
                     </div>
                   ) : null}
 
@@ -364,9 +365,9 @@ export default function UpgradePro() {
                     {/* Header */}
                     <div className="flex items-center justify-between mb-2">
                       <h3 className="font-extrabold text-xl text-white flex items-center gap-2">
-                        {plan.name}
-                        {isFamily && <span className="text-base">🌍</span>}
-                        {isPro && <span className="text-base">🥑</span>}
+                        <span>{plan.name}</span>
+                        {isFamily && <Globe size={16} className="text-amber-400 shrink-0" />}
+                        {isPro && <Sparkles size={16} className="text-emerald-400 shrink-0" />}
                       </h3>
                     </div>
 
@@ -479,7 +480,7 @@ export default function UpgradePro() {
                     <Button
                       onClick={() => handleSelectPlan("enterprise")}
                       disabled={loadingPlan !== null || activePlanId === "enterprise"}
-                      className="w-full py-4 bg-gradient-to-r from-teal-400 via-cyan-400 to-emerald-400 hover:opacity-95 text-stone-950 font-black text-sm rounded-2xl shadow-xl transition-all cursor-pointer flex items-center justify-center gap-2"
+                      className="w-full py-4 bg-gradient-to-r from-amber-400 via-amber-500 to-yellow-500 hover:opacity-95 text-stone-950 font-black text-sm rounded-2xl shadow-xl transition-all cursor-pointer flex items-center justify-center gap-2"
                     >
                       {loadingPlan === "enterprise" ? (
                         "Connecting..."

@@ -2273,10 +2273,10 @@ export default function Recipe() {
                   <Sparkles size={10} /> AI Recipe Studio
                 </div>
                 <h2 className="text-sm sm:text-base font-bold leading-snug text-white mt-1">
-                  Create Balanced African Meals 🍲
+                  Balanced African Meals <span className="whitespace-nowrap">🍲</span>
                 </h2>
                 <p className="text-[11px] text-emerald-100/90 leading-snug mt-0.5">
-                  50% Greens · 25% Protein · 25% Complex Carbs
+                  50% Greens &middot; 25% Protein &middot; 25% Carbs
                 </p>
               </div>
             </div>
@@ -2342,7 +2342,7 @@ export default function Recipe() {
                 value={aiPrompt}
                 onChange={(e) => setAiPrompt(e.target.value)}
                 onKeyDown={(e) => e.key === "Enter" && handleGenerateAiRecipe()}
-                placeholder="Ask Avo (e.g. 'Yam porridge with mackerel and spinach')..."
+                placeholder="Ask Sarah (e.g. Yam porridge & fish)..."
                 className="w-full pl-10 pr-4 py-2.5 bg-white/15 backdrop-blur-md border border-white/25 rounded-2xl text-xs text-white placeholder:text-white/60 focus:outline-none focus:ring-2 focus:ring-[#D97706] shadow-inner transition-all"
               />
             </div>
@@ -2365,8 +2365,14 @@ export default function Recipe() {
             </button>
           </div>
 
-          {/* Fast-Prompt Chips */}
-          <div className="flex items-center gap-1.5 overflow-x-auto pt-2.5 pb-1 scrollbar-none relative z-10 text-xs">
+          {/* Fast-Prompt Chips with smooth right-edge fade */}
+          <div
+            className="flex items-center gap-1.5 overflow-x-auto pt-2.5 pb-1 pr-6 scrollbar-none relative z-10 text-xs"
+            style={{
+              WebkitMaskImage: "linear-gradient(to right, black 0%, black 88%, transparent 100%)",
+              maskImage: "linear-gradient(to right, black 0%, black 88%, transparent 100%)",
+            }}
+          >
             <span className="text-xs font-semibold text-emerald-200 uppercase tracking-wide shrink-0">Try 1-Tap:</span>
             {[
               { label: "KDIGO Yam Porridge 🍲", prompt: "KDIGO Leached Yam Porridge (Renal-Safe)" },
@@ -2434,17 +2440,6 @@ export default function Recipe() {
                 <ChevronRight size={14} className="text-[#164E3D] dark:text-emerald-400" />
               </button>
             </div>
-
-            {/* Location & Diaspora Context Strip */}
-            <div className="max-w-2xl mx-auto mt-2 flex items-center justify-between text-xs text-stone-700 dark:text-stone-300 bg-white/80 dark:bg-[#171E1B]/80 backdrop-blur-xs px-3 py-1.5 rounded-xl border border-stone-200/60 dark:border-stone-800/60 shadow-xs">
-              <div className="flex items-center gap-1.5 font-medium">
-                <MapPin size={13} className="text-[#164E3D] dark:text-emerald-400" />
-                <span>Region: {selectedLocation.flag} {selectedLocation.displayName}</span>
-              </div>
-              <span className="text-xs text-stone-500 dark:text-stone-400 font-medium">
-                {diasporaMode ? "🌍 Diaspora Supermarket Swaps" : "🇳🇬 Local Market Sourcing"}
-              </span>
-            </div>
           </>
         )}
       </div>
@@ -2478,8 +2473,14 @@ export default function Recipe() {
         {/* 1. CLINICAL CONDITION & MEAL TIME FILTER PILL CHIPS          */}
         {/* ============================================================ */}
         <div className="space-y-2">
-          {/* Main Clinical Tags */}
-          <div className="flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-none -mx-4 px-4 sm:mx-0 sm:px-0">
+          {/* Main Clinical Tags (Hide empty 0-count categories; smooth edge fade) */}
+          <div
+            className="flex items-center gap-1.5 overflow-x-auto pb-1 pr-6 scrollbar-none -mx-4 px-4 sm:mx-0 sm:px-0"
+            style={{
+              WebkitMaskImage: "linear-gradient(to right, black 0%, black 90%, transparent 100%)",
+              maskImage: "linear-gradient(to right, black 0%, black 90%, transparent 100%)",
+            }}
+          >
             {[
               { id: "all", label: t('recipe.tag.all'), icon: "✨" },
               { id: "diabetic-friendly", label: t('recipe.tag.diabetic'), icon: "🩸" },
@@ -2501,6 +2502,10 @@ export default function Recipe() {
                   ? Boolean(r.isFavorite)
                   : r.tags.includes(pill.id)
               ).length;
+
+              if (count === 0 && pill.id !== "all" && pill.id !== "favorites") {
+                return null;
+              }
 
               const isSelected = selectedTag === pill.id;
 
@@ -2739,19 +2744,19 @@ export default function Recipe() {
 
                     {/* Bottom Plate Breakdown Strip OVER the Image */}
                     <div className="absolute bottom-3 left-3 right-3 z-10">
-                      <div className="bg-slate-950/80 backdrop-blur-md rounded-2xl p-2 border border-white/20 shadow-lg flex items-center justify-between text-xs font-semibold text-white">
-                        <div className="flex items-center gap-1.5 truncate">
-                          <span className="px-2 py-0.5 rounded-lg bg-emerald-500 text-slate-950 font-bold shrink-0">
+                      <div className="bg-slate-950/85 backdrop-blur-md rounded-2xl px-2.5 py-2 border border-white/20 shadow-lg flex items-center justify-between gap-1 text-[10.5px] sm:text-xs font-semibold text-white">
+                        <div className="flex items-center gap-1 flex-wrap min-w-0">
+                          <span className="px-1.5 sm:px-2 py-0.5 rounded-lg bg-emerald-500 text-slate-950 font-bold whitespace-nowrap shrink-0">
                             50% Greens
                           </span>
-                          <span className="px-2 py-0.5 rounded-lg bg-teal-400 text-slate-950 font-bold shrink-0">
+                          <span className="px-1.5 sm:px-2 py-0.5 rounded-lg bg-teal-400 text-slate-950 font-bold whitespace-nowrap shrink-0">
                             25% Protein
                           </span>
-                          <span className="px-2 py-0.5 rounded-lg bg-amber-400 text-slate-950 font-bold shrink-0">
-                            25% Carb
+                          <span className="px-1.5 sm:px-2 py-0.5 rounded-lg bg-amber-400 text-slate-950 font-bold whitespace-nowrap shrink-0">
+                            25% Carbs
                           </span>
                         </div>
-                        <span className="text-emerald-300 font-medium shrink-0 ml-1">
+                        <span className="text-emerald-300 font-medium whitespace-nowrap shrink-0">
                           ⏱️ {recipe.prepTime + recipe.cookTime}m
                         </span>
                       </div>

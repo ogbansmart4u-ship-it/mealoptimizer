@@ -3,7 +3,7 @@
  * 100% Guaranteed Offline SPA Shell + Cache-First Static Assets
  */
 
-const CACHE_NAME = 'mealoptimiza-pwa-v10.34-strict-free-starter-20270101';
+const CACHE_NAME = 'mealoptimiza-pwa-v10.35-ui-pricing-polish-20270102';
 
 const PRECACHE_ASSETS = [
   '/',

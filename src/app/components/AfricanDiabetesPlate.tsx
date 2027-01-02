@@ -1227,14 +1227,14 @@ export default function AfricanDiabetesPlate({
                     : "bg-white/80 dark:bg-zinc-900/60 border-slate-200/80 dark:border-zinc-700 hover:bg-white"
                 }`}
               >
-                <div className="min-w-0 pr-1">
+                <div className="min-w-0 pr-1" title={item.name}>
                   <div className="flex items-center gap-1.5">
-                    <span className="text-base">{item.emoji}</span>
-                    <span className="text-[10.5px] font-black text-slate-900 dark:text-white truncate">
-                      {item.name}
+                    <span className="text-base shrink-0">{item.emoji}</span>
+                    <span className="text-[11px] font-bold text-slate-900 dark:text-white leading-tight line-clamp-1">
+                      {item.name.replace(/\s*\([^)]*\)/g, "").trim()}
                     </span>
                   </div>
-                  <span className="text-[8.5px] text-slate-500 block mt-0.5">
+                  <span className="text-[9px] text-slate-500 block mt-0.5">
                     {item.calories} kcal
                   </span>
                 </div>

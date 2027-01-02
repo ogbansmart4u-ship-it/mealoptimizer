@@ -203,9 +203,9 @@ export default function Landing() {
       </nav>
 
       {/* Hero Section */}
-      <div className="flex-1 flex flex-col items-center justify-center px-5 pt-3 sm:pt-5 pb-12 max-w-xl mx-auto w-full text-center">
+      <div className="flex-1 flex flex-col items-center justify-center px-5 pt-2 sm:pt-4 pb-12 max-w-xl mx-auto w-full text-center">
         {/* Live Pill Badge */}
-        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200/80 dark:border-emerald-800 text-[#164E3D] dark:text-emerald-300 text-[11px] font-black uppercase tracking-wider mb-3 shadow-2xs">
+        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200/80 dark:border-emerald-800 text-[#164E3D] dark:text-emerald-300 text-[11px] font-black uppercase tracking-wider mb-2.5 shadow-2xs">
           <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
           <span>Clinical African Metabolic AI</span>
         </div>
@@ -214,32 +214,67 @@ export default function Landing() {
         <button
           type="button"
           onClick={handleMascotTap}
-          className="flex items-center justify-center gap-3 mb-4 cursor-pointer group select-none active:scale-95 transition-transform bg-transparent border-0 p-0"
+          className="flex items-center justify-center gap-3 mb-3 cursor-pointer group select-none active:scale-95 transition-transform bg-transparent border-0 p-0"
           title="Tap for a nutrition tip!"
         >
-          <div className="relative">
-            <Mascot gesture={mascotGesture} size={76} className="drop-shadow-md group-hover:scale-105 transition-transform" />
+          <div className="relative shrink-0">
+            <Mascot gesture={mascotGesture} size={64} className="drop-shadow-md group-hover:scale-105 transition-transform" />
             <span className="absolute -bottom-0.5 -right-0.5 flex h-3.5 w-3.5">
               <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
               <span className="relative inline-flex rounded-full h-3.5 w-3.5 bg-emerald-500 border-2 border-white dark:border-[#0F1412]"></span>
             </span>
           </div>
-          <div className="text-left bg-white/95 dark:bg-[#171E1B] backdrop-blur-sm border border-emerald-200/80 dark:border-emerald-800/60 shadow-xs px-3.5 py-2 rounded-2xl group-hover:border-emerald-500 transition-colors max-w-[230px]">
+          <div className="text-left bg-white/95 dark:bg-[#171E1B] backdrop-blur-sm border border-emerald-200/80 dark:border-emerald-800/60 shadow-xs px-3.5 py-2 rounded-2xl group-hover:border-emerald-500 transition-colors max-w-[235px]">
             <div className="text-xs font-black text-[#164E3D] dark:text-emerald-300 flex items-center gap-1">
-              <span>Meet Sarah &amp; Avo</span>
-              <Sparkles size={12} className="text-amber-500" />
+              <span>Meet Sarah (AI Coach)</span>
+              <Sparkles size={12} className="text-amber-500 shrink-0" />
             </div>
             <div className="text-[11px] text-stone-600 dark:text-stone-300 font-medium leading-snug">{MASCOT_GREETINGS[mascotGreetingIndex]}</div>
           </div>
         </button>
 
-        <h1 className="text-3xl sm:text-4xl md:text-5xl font-black text-slate-900 dark:text-white tracking-tight leading-tight mb-2.5">
+        <h1 className="text-3xl sm:text-4xl md:text-5xl font-black text-slate-900 dark:text-white tracking-tight leading-[1.12] mb-2.5">
           Personalized Nutrition for <span className="text-[#164E3D] dark:text-emerald-400">African &amp; Diaspora Health</span>
         </h1>
 
         <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300 max-w-md leading-relaxed mb-5">
           Optimize swallows, rice, and traditional stews for healthy blood sugar, weight, and blood pressure — with zero guilt and zero guesswork.
         </p>
+
+        {/* Hero CTAs — Positioned Above the Fold on Mobile & Desktop */}
+        <div className="w-full max-w-md space-y-2.5 mb-8">
+          {user?.id ? (
+            <Link
+              to="/home"
+              className="block w-full bg-[#164E3D] hover:bg-[#113E30] text-white rounded-2xl py-3.5 text-center font-black text-sm shadow-md shadow-emerald-950/20 transition-all active:scale-98"
+            >
+              Open Dashboard &amp; Today's Rings →
+            </Link>
+          ) : (
+            <>
+              <Link
+                to="/onboarding"
+                className="w-full bg-gradient-to-r from-[#164E3D] via-[#115e59] to-[#0d9488] hover:opacity-95 text-white rounded-2xl py-3.5 px-4 text-center font-black text-sm sm:text-base shadow-lg shadow-emerald-950/20 transition-all active:scale-98 flex items-center justify-center gap-2"
+              >
+                <Sparkles size={16} className="text-amber-300 shrink-0" />
+                <span>Start Free 60s Health Quiz</span>
+                <ArrowRight size={16} className="shrink-0" />
+              </Link>
+              <Link
+                to="/home?demo=true&tour=true"
+                className="w-full bg-emerald-50 dark:bg-emerald-950/50 hover:bg-emerald-100/90 text-[#164E3D] dark:text-emerald-300 border border-emerald-300/80 dark:border-emerald-800 rounded-2xl py-3 px-4 text-center font-bold text-sm transition-all active:scale-98 flex items-center justify-center gap-2"
+              >
+                <span>Explore Live Demo &amp; Guided Tour ✨</span>
+              </Link>
+              <div className="flex items-center justify-center gap-2 pt-0.5 text-xs text-stone-500 dark:text-stone-400 font-medium">
+                <span>Already have an account?</span>
+                <Link to="/login" className="font-bold text-[#164E3D] dark:text-emerald-400 hover:underline">
+                  Sign In
+                </Link>
+              </div>
+            </>
+          )}
+        </div>
 
         {/* 🌟 Interactive Floating Hero Card with Micro-Badges */}
         <div className="relative w-full max-w-sm mb-8">
@@ -323,7 +358,7 @@ export default function Landing() {
           </div>
 
           <div className="p-3.5 bg-white rounded-2xl border border-slate-100 shadow-xs flex items-center gap-3.5">
-            <div className="p-2.5 bg-cyan-50 text-cyan-700 rounded-xl font-black text-xs shrink-0">
+            <div className="p-2.5 bg-amber-50 text-amber-700 rounded-xl font-black text-xs shrink-0">
               03
             </div>
             <div>
@@ -331,41 +366,6 @@ export default function Landing() {
               <p className="text-[11px] text-slate-500">1-Tap PDF export of your blood sugar, BP, and nutrition trends</p>
             </div>
           </div>
-        </div>
-
-        {/* Hero CTAs */}
-        <div className="w-full space-y-3">
-          {user?.id ? (
-            <Link
-              to="/home"
-              className="block w-full bg-[#164E3D] hover:bg-[#113E30] text-white rounded-2xl py-3.5 text-center font-black text-sm shadow-md shadow-emerald-950/20 transition-all active:scale-98"
-            >
-              Open Dashboard &amp; Today's Rings →
-            </Link>
-          ) : (
-            <>
-              <Link
-                to="/onboarding"
-                className="block w-full bg-gradient-to-r from-[#164E3D] via-[#115e59] to-[#0d9488] hover:opacity-95 text-white rounded-2xl py-4 text-center font-black text-sm sm:text-base shadow-lg shadow-emerald-950/20 transition-all active:scale-98 flex items-center justify-center gap-2"
-              >
-                <Sparkles size={16} className="text-amber-300" />
-                <span>Start 60s Health Quiz &amp; Custom Plan 🥑</span>
-                <ArrowRight size={16} />
-              </Link>
-              <Link
-                to="/home?demo=true&tour=true"
-                className="block w-full bg-emerald-50 hover:bg-emerald-100/90 text-[#164E3D] border border-emerald-300/80 rounded-2xl py-3.5 text-center font-bold text-sm transition-all active:scale-98 flex items-center justify-center gap-2"
-              >
-                <span>Explore Live Demo &amp; 30s Guided Tour ✨</span>
-              </Link>
-              <div className="flex items-center justify-center gap-2 pt-1 text-xs text-stone-500 font-medium">
-                <span>Already have an account?</span>
-                <Link to="/login" className="font-bold text-[#164E3D] hover:underline">
-                  Sign In
-                </Link>
-              </div>
-            </>
-          )}
         </div>
       </div>
 
@@ -430,7 +430,7 @@ export default function Landing() {
                 <div className="mt-3 mb-4">
                   <span className="text-3xl font-black text-[#164E3D]">₦4,500</span>
                   <span className="text-xs text-stone-500"> / month</span>
-                  <div className="text-[11px] text-emerald-700 font-semibold mt-0.5">or ₦45,000 / year (save 2 months)</div>
+                  <div className="text-[11px] text-emerald-700 font-semibold mt-0.5">or ₦39,000 / year (save ₦15,000)</div>
                 </div>
                 <ul className="space-y-2.5 text-xs text-stone-600 mb-6">
                   <li className="flex items-center gap-2">
@@ -469,9 +469,9 @@ export default function Landing() {
                 <span className="text-xs font-bold uppercase tracking-wider text-amber-700">Family &amp; Diaspora</span>
                 <h3 className="text-lg font-black text-stone-900 mt-1">Diaspora Parent Care</h3>
                 <div className="mt-3 mb-4">
-                  <span className="text-3xl font-black text-stone-900">₦14,500</span>
+                  <span className="text-3xl font-black text-stone-900">₦14,000</span>
                   <span className="text-xs text-stone-500"> / month</span>
-                  <div className="text-[11px] text-amber-800 font-semibold mt-0.5">Supports up to 4 family members</div>
+                  <div className="text-[11px] text-amber-800 font-semibold mt-0.5">or ₦120,000 / year · Up to 3 family members</div>
                 </div>
                 <ul className="space-y-2.5 text-xs text-stone-600 mb-6">
                   <li className="flex items-center gap-2">

@@ -549,10 +549,10 @@ export default function Health() {
               <Zap className="h-4 w-4 fill-current text-amber-500" />
             </div>
             <div className="min-w-0">
-              <div className="text-xs font-bold text-stone-900 dark:text-stone-100 truncate">
+              <div className="text-xs font-bold text-stone-900 dark:text-stone-100 leading-snug">
                 {profile?.name ? `Personalized for ${profile.name}` : "African Health & Food Wisdom 🥑"}
               </div>
-              <div className="text-xs text-stone-500 dark:text-stone-400 truncate font-medium">
+              <div className="text-xs text-stone-500 dark:text-stone-400 leading-snug font-medium mt-0.5">
                 {profile?.bloodPressure
                   ? `BP: ${profile.bloodPressure} mmHg • BMI: ${profile.bmi || "23.4"}`
                   : "Simple, practical food tips for healthy African living"}
@@ -572,10 +572,10 @@ export default function Health() {
       <div className="px-4 sm:px-6 max-w-2xl mx-auto mt-4 space-y-6">
         {/* 🌟 CONTINUOUS LIVE CLINICAL WISDOM MARQUEE TICKER */}
         <div
-          className="relative overflow-hidden bg-white/80 dark:bg-stone-900/80 backdrop-blur-xl border border-stone-200/80 dark:border-stone-800 rounded-2xl py-2 px-3 shadow-2xs group select-none"
+          className="relative overflow-hidden bg-white/80 dark:bg-stone-900/80 backdrop-blur-xl border border-stone-200/80 dark:border-stone-800 rounded-2xl py-2 px-4 shadow-2xs group select-none"
           style={{
-            WebkitMaskImage: "linear-gradient(to right, transparent 0%, black 7%, black 93%, transparent 100%)",
-            maskImage: "linear-gradient(to right, transparent 0%, black 7%, black 93%, transparent 100%)",
+            WebkitMaskImage: "linear-gradient(to right, transparent 0%, black 12%, black 88%, transparent 100%)",
+            maskImage: "linear-gradient(to right, transparent 0%, black 12%, black 88%, transparent 100%)",
           }}
         >
           <div className="flex w-max animate-marquee gap-8 items-center group-hover:[animation-play-state:paused]">
@@ -616,7 +616,7 @@ export default function Health() {
                 <h3 className="text-sm sm:text-base font-bold text-white mt-1 leading-tight">
                   Easy Food Calculators 🧮
                 </h3>
-                <p className="text-xs text-stone-200 font-medium truncate mt-0.5">
+                <p className="text-xs text-stone-200 font-medium leading-snug mt-0.5">
                   Check your swallow portions, balance soup salt &amp; plan your plate
                 </p>
               </div>
@@ -650,8 +650,8 @@ export default function Health() {
                 <h3 className="text-sm sm:text-base font-bold text-white mt-1 leading-tight">
                   Share Meal Summary with Your Doctor 📄
                 </h3>
-                <p className="text-xs text-stone-200 font-medium truncate mt-0.5">
-                  Download an easy-to-read summary of your meals &amp; blood sugar to show your doctor
+                <p className="text-xs text-stone-200 font-medium leading-snug mt-0.5">
+                  Download an easy-to-read summary of your meals &amp; blood sugar for your doctor
                 </p>
               </div>
             </div>
@@ -680,8 +680,8 @@ export default function Health() {
               <h3 className="text-sm sm:text-base font-bold text-white mt-1 leading-tight">
                 Connect Smartwatch &amp; Sensors ⌚
               </h3>
-              <p className="text-xs text-stone-200 font-medium truncate mt-0.5">
-                Sync Apple Watch, Dexcom, or Libre for effortless health tracking
+              <p className="text-xs text-stone-200 font-medium leading-snug mt-0.5">
+                Sync Apple Watch, Dexcom, or Libre for effortless tracking
               </p>
             </div>
           </div>
@@ -758,7 +758,7 @@ export default function Health() {
                 iconBg: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border-emerald-200 dark:border-emerald-900/60",
                 route: "/medications",
                 label: "Medications",
-                status: "Dose Reminders",
+                status: "Rx Alerts",
                 subtext: "Herb Interactions",
                 action: "Review Rx ➔",
               },
@@ -809,7 +809,7 @@ export default function Health() {
                     <div className={`p-2 rounded-xl border ${iconBg} shadow-2xs group-hover:scale-105 transition-transform`}>
                       <Icon className="h-4 w-4" />
                     </div>
-                    <span className="text-xs font-bold text-stone-600 dark:text-stone-300 bg-stone-100 dark:bg-stone-700/60 px-2 py-0.5 rounded-md truncate max-w-[100px]">
+                    <span className="text-[10.5px] font-bold text-stone-600 dark:text-stone-300 bg-stone-100 dark:bg-stone-700/60 px-2 py-0.5 rounded-md whitespace-nowrap">
                       {status}
                     </span>
                   </div>
