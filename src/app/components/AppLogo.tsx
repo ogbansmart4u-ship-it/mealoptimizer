@@ -1,7 +1,7 @@
 import React from "react";
 
 interface AppLogoProps {
-  size?: "sm" | "md" | "lg" | "xl";
+  size?: "xs" | "sm" | "md" | "lg" | "xl";
   className?: string;
   showSubtitle?: boolean;
   variant?: "teal" | "white" | "dark";
@@ -23,6 +23,7 @@ export default function AppLogo({
   showIcon = true,
 }: AppLogoProps) {
   const sizeMap = {
+    xs: { height: 24, text: "text-[15px]", icon: 21, sub: "text-[8px]" },
     sm: { height: 28, text: "text-lg", icon: 24, sub: "text-[9px]" },
     md: { height: 38, text: "text-2xl", icon: 32, sub: "text-[10.5px]" },
     lg: { height: 48, text: "text-3xl", icon: 40, sub: "text-xs" },

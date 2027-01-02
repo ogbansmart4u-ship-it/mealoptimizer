@@ -617,7 +617,7 @@ export default function Profile() {
                 <div>
                   <div className="flex items-center gap-1.5">
                     <p className="font-bold text-xs text-stone-900 dark:text-white">Live Continuous Glucose (CGM) Curve</p>
-                    <span className="text-xs font-bold uppercase px-2 py-0.5 rounded-full bg-amber-400 text-stone-950 shadow-2xs">
+                    <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-amber-400 text-stone-950 shadow-2xs whitespace-nowrap shrink-0">
                       PRO 🔒
                     </span>
                   </div>
@@ -636,7 +636,7 @@ export default function Profile() {
                 <div>
                   <div className="flex items-center gap-1.5">
                     <p className="font-bold text-xs text-stone-900 dark:text-white">Diaspora Vitamin D3 &amp; B12 Shield</p>
-                    <span className="text-xs font-bold uppercase px-2 py-0.5 rounded-full bg-amber-400 text-stone-950 shadow-2xs">
+                    <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-amber-400 text-stone-950 shadow-2xs whitespace-nowrap shrink-0">
                       PRO 🔒
                     </span>
                   </div>
@@ -655,7 +655,7 @@ export default function Profile() {
                 <div>
                   <div className="flex items-center gap-1.5">
                     <p className="font-bold text-xs text-stone-900 dark:text-white">Family Health Circle Widget</p>
-                    <span className="text-xs font-bold uppercase px-2 py-0.5 rounded-full bg-amber-400 text-stone-950 shadow-2xs">
+                    <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-amber-400 text-stone-950 shadow-2xs whitespace-nowrap shrink-0">
                       PRO 🔒
                     </span>
                   </div>

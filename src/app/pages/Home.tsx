@@ -681,7 +681,10 @@ export default function Home() {
         <div className="flex items-center justify-between gap-2 mb-3.5">
           {/* Top Left: Clean Brand Anchor on Mobile; Hidden on Desktop where Left Sidebar displays Logo */}
           <div className="flex items-center min-w-0">
-            <div className="lg:hidden shrink-0">
+            <div className="sm:hidden shrink-0">
+              <AppLogo size="xs" />
+            </div>
+            <div className="hidden sm:block lg:hidden shrink-0">
               <AppLogo size="sm" />
             </div>
             <div className="hidden lg:flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-stone-500 dark:text-stone-400">

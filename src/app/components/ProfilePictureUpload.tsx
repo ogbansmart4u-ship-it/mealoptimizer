@@ -112,7 +112,7 @@ export default function ProfilePictureUpload() {
               triggerHaptic("medium");
               navigate("/upgrade");
             }}
-            className="bg-[#164E3D] hover:bg-[#113E30] text-white rounded-full px-2.5 py-1 shadow-xs flex items-center gap-1 text-[10px] font-black tracking-wider uppercase border border-emerald-400/30 cursor-pointer active:scale-95 transition-all whitespace-nowrap"
+            className="bg-[#164E3D] hover:bg-[#113E30] text-white rounded-full px-2 sm:px-2.5 py-1 shadow-xs flex items-center gap-1 text-[9.5px] sm:text-[10px] font-black tracking-wider uppercase border border-emerald-400/30 cursor-pointer active:scale-95 transition-all whitespace-nowrap shrink-0"
             title="Free Plan - Tap to Upgrade to PRO"
           >
             <Zap className="h-3 w-3 fill-current text-amber-300" />

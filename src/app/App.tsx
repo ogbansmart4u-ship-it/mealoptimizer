@@ -57,7 +57,7 @@ try {
 // 🧹 Mobile & Tablet Cache Engine: Purge old cache stores & sync to v10.6
 try {
   if (typeof window !== "undefined") {
-    const CURRENT_ASSET_VER = "v10.35-ui-pricing-polish-20270102";
+    const CURRENT_ASSET_VER = "v10.36-mobile-micro-polish-20270102";
     const storedVer = localStorage.getItem("mealoptimizer_asset_ver");
     if (storedVer !== CURRENT_ASSET_VER) {
       if ("caches" in window) {
