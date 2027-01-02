@@ -14,14 +14,26 @@ export const FREE_WEEKLY_AI_RECIPES = 1;
 export const FREE_DAILY_VOICE_QUESTIONS = 2;
 
 const PAID_TIERS = new Set(["pro", "family", "enterprise"]);
+export const FOUNDER_EMAILS = new Set(["ogbansmart4u@gmail.com"]);
+
+/**
+ * Checks whether the signed-in email belongs to the MealOptimiza founder.
+ */
+export function isFounderEmail(email?: string | null): boolean {
+  if (!email) return false;
+  return FOUNDER_EMAILS.has(email.trim().toLowerCase());
+}
 
 /**
  * Checks whether the current user has an active, server-verified PRO/Family/Enterprise tier.
  */
 export function isVerifiedPro(
-  profile?: { isPro?: boolean; plan?: string | null } | null,
+  profile?: { isPro?: boolean; plan?: string | null; email?: string | null } | null,
   userId?: string | null
 ): boolean {
+  if (isFounderEmail(profile?.email)) {
+    return true;
+  }
   if (profile?.isPro && profile?.plan && PAID_TIERS.has(profile.plan)) {
     return true;
   }

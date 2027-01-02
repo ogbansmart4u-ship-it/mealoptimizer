@@ -63,6 +63,7 @@ import { useLocation, availableRegions } from "../contexts/LocationContext";
 import { updateUserProfile } from "../../lib/api";
 import { uploadUserAvatar } from "../../lib/avatarStorage";
 import { getSubscriptionStatus, setSubscriptionStatus } from "../../lib/payment";
+import { isFounderEmail } from "../../lib/freemiumGates";
 import { triggerHaptic } from "../utils/celebration";
 import { toast } from "sonner";
 import WhatsAppConnectDialog from "../components/WhatsAppConnectDialog";
@@ -72,7 +73,7 @@ import FamilyHealthCircleModal from "../components/FamilyHealthCircleModal";
 
 export default function Profile() {
   const navigate = useNavigate();
-  const { signOut } = useAuth();
+  const { user, signOut } = useAuth();
   const { t, language, setLanguage } = useLanguage();
   const { profile, updateProfile, refreshProfile } = useUser();
   const { selectedLocation, setSelectedLocation } = useLocation();
@@ -157,7 +158,15 @@ export default function Profile() {
 
   useEffect(() => {
     setSubStatus(getSubscriptionStatus(safeProfile.id));
-  }, [safeProfile.id]);
+  }, [safeProfile.id, profile?.isPro, profile?.plan]);
+
+  const isFounder = isFounderEmail(user?.email || profile?.email || safeProfile.email);
+  const isPro = Boolean(
+    profile?.isPro ||
+      profile?.plan === "pro" ||
+      profile?.plan === "family" ||
+      subStatus.isPro
+  );
 
   // 🌟 STRIPE & PAYMENT RETURN HANDLER
   useEffect(() => {
@@ -176,7 +185,7 @@ export default function Profile() {
   const [lockedFeatureName, setLockedFeatureName] = useState("");
 
   const handleToggleWidget = (key: keyof typeof dashboardPrefs, isProOnly: boolean = false) => {
-    if (isProOnly && !subStatus.isPro) {
+    if (isProOnly && !isPro && !isFounder) {
       triggerHaptic("warning");
       setLockedFeatureName(
         key === "showCGM"
@@ -461,7 +470,7 @@ export default function Profile() {
               <h2 className="text-xl font-bold text-white tracking-tight truncate">{safeProfile.name}</h2>
               <span className="inline-flex items-center gap-1 text-xs font-bold px-2.5 py-0.5 rounded-full bg-amber-400 text-stone-950 shadow-xs uppercase tracking-wider">
                 <Crown className="h-3 w-3 fill-stone-950" />
-                {subStatus.isPro ? "PRO VIP" : "MEMBER"}
+                {isFounder ? "FOUNDER" : isPro ? "PRO VIP" : "MEMBER"}
               </span>
             </div>
             <p className="text-xs text-emerald-100/90 truncate mt-0.5 font-normal">{safeProfile.email}</p>
@@ -491,7 +500,7 @@ export default function Profile() {
               <div className="flex items-center gap-2 flex-wrap">
                 <h3 className="font-bold text-sm text-white whitespace-nowrap">MealOptimiza PRO</h3>
                 <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500 text-white uppercase tracking-wider whitespace-nowrap shrink-0">
-                  {subStatus.isPro ? "ACTIVE 👑" : "UPGRADE"}
+                  {isFounder ? "FOUNDER 👑" : isPro ? "ACTIVE 👑" : "UPGRADE"}
                 </span>
               </div>
               <p className="text-xs text-stone-300 mt-0.5 leading-snug">
@@ -516,7 +525,7 @@ export default function Profile() {
             </div>
 
             <span className="text-[11px] font-semibold uppercase px-2.5 py-1 rounded-full bg-stone-100 dark:bg-stone-800 text-[#164E3D] dark:text-emerald-400 border border-stone-200 dark:border-stone-700 whitespace-nowrap shrink-0">
-              {subStatus.isPro ? "PRO 👑" : "FREE PLAN"}
+              {isFounder ? "FOUNDER 👑" : isPro ? "PRO 👑" : "FREE PLAN"}
             </span>
           </div>
 

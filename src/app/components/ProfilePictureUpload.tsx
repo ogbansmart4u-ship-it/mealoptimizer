@@ -2,14 +2,17 @@ import React, { useRef, useState } from "react";
 import { Camera, Upload, User, X, Check, Loader2, Crown, Zap, Sparkles, ArrowRight } from "lucide-react";
 import { useNavigate } from "react-router";
 import { useUser } from "../contexts/UserContext";
+import { useAuth } from "../contexts/AuthContext";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "./ui/dialog";
 import { uploadUserAvatar } from "../../lib/avatarStorage";
 import { getSubscriptionStatus } from "../../lib/payment";
+import { isFounderEmail } from "../../lib/freemiumGates";
 import { toast } from "sonner";
 import { triggerHaptic } from "../utils/celebration";
 
 export default function ProfilePictureUpload() {
   const navigate = useNavigate();
+  const { user } = useAuth();
   const { profile, profilePicture, setProfilePicture, updateProfile } = useUser();
   const [showDialog, setShowDialog] = useState(false);
   const [previewImage, setPreviewImage] = useState<string | null>(null);
@@ -19,7 +22,10 @@ export default function ProfilePictureUpload() {
   const cameraInputRef = useRef<HTMLInputElement>(null);
 
   const subStatus = getSubscriptionStatus(profile?.id);
-  const isPro = profile?.isPro || profile?.plan === "pro" || profile?.plan === "family" || subStatus.isPro;
+  const isFounder = isFounderEmail(user?.email || profile?.email);
+  const isPro = Boolean(
+    isFounder || profile?.isPro || profile?.plan === "pro" || profile?.plan === "family" || subStatus.isPro
+  );
 
   const handleFileSelect = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -99,10 +105,10 @@ export default function ProfilePictureUpload() {
               navigate("/upgrade");
             }}
             className="bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 text-white rounded-full px-2.5 py-1 shadow-xs flex items-center gap-1 text-[10px] font-black tracking-wider uppercase cursor-pointer active:scale-95 transition-all whitespace-nowrap"
-            title="MealOptimiza PRO Member - Tap to view plan"
+            title={isFounder ? "MealOptimiza Founder - Tap to view plan" : "MealOptimiza PRO Member - Tap to view plan"}
           >
             <Crown className="h-3 w-3 fill-current text-amber-100" />
-            <span>PRO</span>
+            <span>{isFounder ? "FOUNDER" : "PRO"}</span>
           </button>
         ) : (
           <button
@@ -131,7 +137,7 @@ export default function ProfilePictureUpload() {
               ? "ring-2 ring-amber-400 ring-offset-2 ring-offset-stone-100 dark:ring-offset-[#171E1B]"
               : "ring-2 ring-[#164E3D]/40 ring-offset-1 ring-offset-stone-100 dark:ring-offset-[#171E1B] hover:ring-[#164E3D]"
           }`}
-          title={isPro ? "MealOptimiza PRO Member" : "Free Plan - Tap to manage photo or upgrade"}
+          title={isFounder ? "MealOptimiza Founder" : isPro ? "MealOptimiza PRO Member" : "Free Plan - Tap to manage photo or upgrade"}
           aria-label="Open profile photo and membership"
         >
           {profilePicture ? (
@@ -183,7 +189,11 @@ export default function ProfilePictureUpload() {
               <div className="min-w-0">
                 <div className="flex items-center gap-1.5">
                   <span className="text-xs font-black">
-                    {isPro ? "MealOptimiza PRO Active 👑" : "Free Starter Plan"}
+                    {isFounder
+                      ? "MealOptimiza Founder 👑"
+                      : isPro
+                      ? "MealOptimiza PRO Active 👑"
+                      : "Free Starter Plan"}
                   </span>
                 </div>
                 <p
@@ -191,7 +201,9 @@ export default function ProfilePictureUpload() {
                     isPro ? "text-amber-100" : "text-slate-600"
                   }`}
                 >
-                  {isPro
+                  {isFounder
+                    ? "Lifetime Founder access • All PRO & clinical tools unlocked"
+                    : isPro
                     ? "Unlimited AI vision & Doctor reports active"
                     : "Tap to unlock unlimited AI scans & WhatsApp bot"}
                 </p>
