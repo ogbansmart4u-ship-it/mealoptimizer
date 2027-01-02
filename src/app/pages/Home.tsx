@@ -693,7 +693,7 @@ export default function Home() {
             </div>
           </div>
 
-          {/* Top Right: Ask Sarah & Avatar (No 2-line wrap, zero edge clip on 390px) */}
+          {/* Top Right: Ask Sarah (sm+ only to keep 360-390px mobile header uncrowded) & Avatar */}
           <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
             <button
               id="tour-ask-sarah"
@@ -702,7 +702,7 @@ export default function Home() {
                 triggerHaptic("medium");
                 setShowConciergeModal(true);
               }}
-              className="inline-flex items-center gap-1 text-[11px] sm:text-xs font-semibold px-2.5 sm:px-3 py-1.5 bg-[#164E3D] hover:bg-[#113E30] text-white rounded-full shadow-xs transition-all cursor-pointer border border-[#164E3D]/30 whitespace-nowrap shrink-0"
+              className="hidden sm:inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 bg-[#164E3D] hover:bg-[#113E30] text-white rounded-full shadow-xs transition-all cursor-pointer border border-[#164E3D]/30 whitespace-nowrap shrink-0"
             >
               <span>Ask Sarah</span>
             </button>
@@ -726,6 +726,20 @@ export default function Home() {
                 <span className="text-xs text-stone-500 dark:text-stone-400 font-medium whitespace-nowrap">{currentDate}</span>
                 <span className="text-stone-300 dark:text-stone-700">•</span>
                 
+                {/* Mobile-only Ask Sarah chip (keeps top logo bar completely uncrowded on <640px phones) */}
+                <button
+                  type="button"
+                  onClick={() => {
+                    triggerHaptic("medium");
+                    setShowConciergeModal(true);
+                  }}
+                  className="sm:hidden inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-0.5 bg-[#164E3D] hover:bg-[#113E30] text-white rounded-full border border-[#164E3D] shadow-2xs cursor-pointer active:scale-95 transition-all whitespace-nowrap"
+                  title="Ask Sarah AI Coach"
+                >
+                  <Sparkles className="h-3 w-3 text-amber-300 shrink-0" />
+                  <span>Ask Sarah</span>
+                </button>
+
                 {/* Interactive Streak Chip */}
                 <button
                   onClick={() => navigate("/achievements")}

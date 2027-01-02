@@ -3,7 +3,7 @@
  * 100% Guaranteed Offline SPA Shell + Cache-First Static Assets
  */
 
-const CACHE_NAME = 'mealoptimiza-pwa-v10.37-chunk-selfheal-20270102';
+const CACHE_NAME = 'mealoptimiza-pwa-v10.38-mobile-header-spacing-20270102';
 
 const PRECACHE_ASSETS = [
   '/',
