@@ -20,15 +20,35 @@ export default function RouteErrorBoundary() {
     ? error.message
     : "An unexpected error occurred";
 
-  // A stale-chunk error after a new deploy — reload once if online
-  const isChunkError = /dynamically imported module|module script failed|importing a module|failed to fetch/i.test(detail);
+  // A stale-chunk / mismatched-module error after a new deploy — purge SW caches & reload once if online
+  const isChunkError =
+    /dynamically imported module|module script failed|importing a module|failed to fetch|reading 'default'|chunkloaderror|loading chunk|undefined is not an object/i.test(
+      detail
+    );
+
+  const hardClearAndReload = async () => {
+    try {
+      if ("serviceWorker" in navigator) {
+        const regs = await navigator.serviceWorker.getRegistrations();
+        await Promise.all(regs.map((r) => r.unregister()));
+      }
+      if ("caches" in window) {
+        const keys = await caches.keys();
+        await Promise.all(keys.map((k) => caches.delete(k)));
+      }
+    } catch {
+      /* ignore */
+    }
+    window.location.reload();
+  };
+
   useEffect(() => {
     if (!isChunkError || isOffline) return;
     try {
       const last = Number(sessionStorage.getItem("chunkReloadAt") || 0);
-      if (Date.now() - last > 10000) {
+      if (Date.now() - last > 15000) {
         sessionStorage.setItem("chunkReloadAt", String(Date.now()));
-        window.location.reload();
+        hardClearAndReload();
       }
     } catch {
       /* ignore */
@@ -60,10 +80,10 @@ export default function RouteErrorBoundary() {
             <Home className="h-5 w-5" /> Go to Home Dashboard
           </button>
           <button
-            onClick={() => window.location.reload()}
+            onClick={() => hardClearAndReload()}
             className="w-full bg-stone-50 dark:bg-stone-800 hover:bg-stone-100 dark:hover:bg-stone-700 text-stone-700 dark:text-stone-200 border border-stone-200 dark:border-stone-700 rounded-2xl py-3 font-semibold flex items-center justify-center gap-2 active:scale-[0.98] transition-transform cursor-pointer text-sm"
           >
-            <RefreshCw className="h-4 w-4" /> Try Reconnecting
+            <RefreshCw className="h-4 w-4" /> Refresh &amp; Clear Cache
           </button>
         </div>
         

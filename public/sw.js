@@ -3,7 +3,7 @@
  * 100% Guaranteed Offline SPA Shell + Cache-First Static Assets
  */
 
-const CACHE_NAME = 'mealoptimiza-pwa-v10.36-mobile-micro-polish-20270102';
+const CACHE_NAME = 'mealoptimiza-pwa-v10.37-chunk-selfheal-20270102';
 
 const PRECACHE_ASSETS = [
   '/',
@@ -134,12 +134,14 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // C. JS/CSS App Bundles: Network-First so mobile Chrome/Safari always runs the newest auth & UI fixes
+  // C. JS/CSS App Bundles: Network-First & NEVER cache HTML 404 fallbacks as JS/CSS
   if (url.pathname.endsWith('.js') || url.pathname.endsWith('.css')) {
     event.respondWith(
       fetch(request)
         .then((networkResponse) => {
-          if (networkResponse && networkResponse.status === 200) {
+          const contentType = networkResponse.headers.get('content-type') || '';
+          const isHtmlFallback = contentType.includes('text/html');
+          if (networkResponse && networkResponse.status === 200 && !isHtmlFallback) {
             const copy = networkResponse.clone();
             caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
           }
